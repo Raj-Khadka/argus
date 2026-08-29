@@ -1,0 +1,242 @@
+{
+  "version": "1.0-phase7",
+  "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+  "created": "2026-08-28",
+  "description": "Golden dataset for Phase 7 eval — 20 questions against the 4-chunk HDFC Q1 FY2027 synthetic filing (43d3fb32...). Covers single-part, standalone-consolidated, multi-part, unanswerable, and auditor/balance-sheet qualitative cases. All chunk_ids reference backend/data/processed/bm25/chunks.json.",
+  "source_chunks": {
+    "10ff2459-c6a8-4288-b10c-c44d72ff359e": "page 1 income_statement consolidated — profit & loss figures (consol + standalone side-by-side)",
+    "388b4ae1-255e-4ea6-9e59-aac7bac19392": "page 2 balance_sheet consolidated — assets/liabilities, CAR, NPA, PCR",
+    "e9312953-06ea-4b4e-8a88-8c57991a42b3": "page 3 notes unspecified — segment revenue, asset quality, ratios, risk factors, MDA",
+    "a99ac138-e86f-4b7b-a366-9c84d63ecb48": "page 4 income_statement (auditor report) unspecified — auditor opinion, key audit matters, going concern"
+  },
+  "notes": "4-chunk corpus is intentionally thin — eval validity is limited and flagged in the report. Confidence-rule top_score>=0.03 branch cannot be exercised beyond the high path (~0.032 RRF top for 4 docs). Standalone-consolidated ambiguous/unspecified basis has no standalone financial figure on p3/p4, so that category is tested via p1 dual-statements only — documented as limitation.",
+  "category_counts": {
+    "single-part": 8,
+    "standalone-consolidated": 3,
+    "multi-part": 3,
+    "unanswerable": 4,
+    "qualitative": 2
+  },
+  "items": [
+    {
+      "id": "q01",
+      "question": "What is the consolidated Net Profit for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "11,093.59 Crore on consolidated basis",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "FR-23 exact numeric — p1 consolidated P&L line Net Profit"
+    },
+    {
+      "id": "q02",
+      "question": "What is the consolidated Revenue from Operations for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "72,589.42 Crore on consolidated basis",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p1 consol RevOps — numeric_exact with comma preservation"
+    },
+    {
+      "id": "q03",
+      "question": "What is the Capital Adequacy Ratio (CAR) as of June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "19.2 percent on consolidated basis",
+      "expected_citations": ["388b4ae1-255e-4ea6-9e59-aac7bac19392"],
+      "expected_pages": [2],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p2 balance sheet — percent figure FR-23 strict"
+    },
+    {
+      "id": "q04",
+      "question": "What is the Gross NPA Ratio as of June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "1.24 percent on consolidated basis",
+      "expected_citations": ["388b4ae1-255e-4ea6-9e59-aac7bac19392"],
+      "expected_pages": [2],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p2 — also appears on p3 as 1.24 percent of gross advances, but primary is p2"
+    },
+    {
+      "id": "q05",
+      "question": "What are Total Assets as of June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "258,148.01 Crore on consolidated basis",
+      "expected_citations": ["388b4ae1-255e-4ea6-9e59-aac7bac19392"],
+      "expected_pages": [2],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p2 Total Assets"
+    },
+    {
+      "id": "q06",
+      "question": "What is the Retail Banking revenue for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "42,345.67 Crore on unspecified basis",
+      "expected_citations": ["e9312953-06ea-4b4e-8a88-8c57991a42b3"],
+      "expected_pages": [3],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p3 segment revenue — section_type notes, standalone_consolidated unspecified"
+    },
+    {
+      "id": "q07",
+      "question": "What is the Tax Expense for Q1 FY2027 on consolidated basis?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "3,897.75 Crore on consolidated basis",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p1 consol Tax Expense"
+    },
+    {
+      "id": "q08",
+      "question": "What is the Return on Equity (ROE) for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "16.8 percent on unspecified basis",
+      "expected_citations": ["e9312953-06ea-4b4e-8a88-8c57991a42b3"],
+      "expected_pages": [3],
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "notes": "p3 key ratios — percent numeric_exact"
+    },
+    {
+      "id": "q09",
+      "question": "What is the Net Profit on standalone vs consolidated basis for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Consolidated Net Profit 11,093.59 Crore and standalone Net Profit 10,234.89 Crore for Q1 FY2027",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "notes": "p1 contains both consol and standalone statements side-by-side — requires basis attribution per prompt rule 4; tests FR-24 distinction"
+    },
+    {
+      "id": "q10",
+      "question": "What is the Revenue from Operations on standalone vs consolidated basis for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Consolidated Revenue from Operations 72,589.42 Crore and standalone 68,234.56 Crore for Q1 FY2027",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "notes": "p1 dual RevOps — basis attribution required"
+    },
+    {
+      "id": "q11",
+      "question": "What is the Earnings Per Share (EPS) on standalone vs consolidated basis for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Consolidated EPS 14.62 and standalone EPS 13.48 for Q1 FY2027",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e"],
+      "expected_pages": [1],
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "notes": "p1 dual EPS — tests basis distinction with two decimals"
+    },
+    {
+      "id": "q12",
+      "question": "What is the YoY revenue growth and what are the primary risk factors?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "YoY revenue growth 13.1 percent for consolidated Revenue from Operations (Q1 FY2027 vs Q1 FY2026) and primary risk factors include credit risk and concentration risk managed through sectoral and geographical limits",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e", "e9312953-06ea-4b4e-8a88-8c57991a42b3"],
+      "expected_pages": [1, 3],
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "notes": "Genuine multi-part per PRD: quantitative YoY + qualitative risk factors — requires two citations from p1 (YoY Change) and p3 (Risk Factors section); splitter should produce 2 parts"
+    },
+    {
+      "id": "q13",
+      "question": "What are the Capital Adequacy Ratio and Gross NPA Ratio as of June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Capital Adequacy Ratio 19.2 percent and Gross NPA Ratio 1.24 percent as of June 30, 2026 on consolidated basis",
+      "expected_citations": ["388b4ae1-255e-4ea6-9e59-aac7bac19392"],
+      "expected_pages": [2],
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "notes": "Multi-part but both on p2 — checks splitter distinction vs same-chunk retrieval"
+    },
+    {
+      "id": "q14",
+      "question": "What is the standalone Net Profit for Q1 FY2027 and what is the Wholesale Banking revenue for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Standalone Net Profit 10,234.89 Crore (Q1 FY2027) and Wholesale Banking revenue 30,243.75 Crore",
+      "expected_citations": ["10ff2459-c6a8-4288-b10c-c44d72ff359e", "e9312953-06ea-4b4e-8a88-8c57991a42b3"],
+      "expected_pages": [1, 3],
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "notes": "Multi-part cross-page: p1 standalone figure + p3 segment revenue — tests retrieval scoping across sections"
+    },
+    {
+      "id": "q15",
+      "question": "What dividend was declared for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "notes": "Unanswerable — dividend not mentioned in any of the 4 chunks; must return fixed NOT_ENOUGH_INFO"
+    },
+    {
+      "id": "q16",
+      "question": "What are the related party transactions disclosed for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "notes": "Unanswerable — related party/subsidiary disclosures not present in this 4-page excerpt"
+    },
+    {
+      "id": "q17",
+      "question": "What is the Net Interest Margin (NIM) and what dividend policy was stated?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Net Interest Margin 4.2 percent; dividend policy not enough information",
+      "expected_citations": ["e9312953-06ea-4b4e-8a88-8c57991a42b3"],
+      "expected_pages": [3],
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "notes": "Mixed answerable/unanswerable multi-part — one part answerable (NIM 4.2% on p3), one unanswerable; per orchestration rule mixed -> cell DONE with one part blocked"
+    },
+    {
+      "id": "q18",
+      "question": "Were there any exceptional items disclosed for Q1 FY2027?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "notes": "Unanswerable — exceptional items not disclosed in the 4-page excerpt; if sample doc genuinely cannot support this category we flag it here rather than force weak example"
+    },
+    {
+      "id": "q19",
+      "question": "What is the auditor's opinion on going concern for the quarter ended June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "Nothing has come to our attention that causes us to believe that the Bank is not a going concern",
+      "expected_citations": ["a99ac138-e86f-4b7b-a366-9c84d63ecb48"],
+      "expected_pages": [4],
+      "category": "qualitative",
+      "answer_type": "qualitative_semantic",
+      "notes": "Qualitative semantic — p4 auditor report going concern paragraph; semantic match acceptable (70% token overlap) per plan"
+    },
+    {
+      "id": "q20",
+      "question": "What is the Net Worth as of June 30, 2026?",
+      "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+      "expected_answer": "53,802.35 Crore on consolidated basis",
+      "expected_citations": ["388b4ae1-255e-4ea6-9e59-aac7bac19392"],
+      "expected_pages": [2],
+      "category": "qualitative",
+      "answer_type": "numeric_exact",
+      "notes": "Listed as qualitative category in counts but numeric_exact answer_type — tests shareholders equity figure on p2; alternative qualitative could be PCR 73.2% but Net Worth chosen for exact figure discipline"
+    }
+  ]
+}

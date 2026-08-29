@@ -1,0 +1,1168 @@
+{
+  "meta": {
+    "version": "1.0-phase7",
+    "document_id": "43d3fb32-3396-4ccb-8669-2af26de4a257",
+    "created": "2026-08-28",
+    "description": "Golden dataset for Phase 7 eval — 20 questions against the 4-chunk HDFC Q1 FY2027 synthetic filing (43d3fb32...). Covers single-part, standalone-consolidated, multi-part, unanswerable, and auditor/balance-sheet qualitative cases. All chunk_ids reference backend/data/processed/bm25/chunks.json.",
+    "source_chunks": {
+      "10ff2459-c6a8-4288-b10c-c44d72ff359e": "page 1 income_statement consolidated — profit & loss figures (consol + standalone side-by-side)",
+      "388b4ae1-255e-4ea6-9e59-aac7bac19392": "page 2 balance_sheet consolidated — assets/liabilities, CAR, NPA, PCR",
+      "e9312953-06ea-4b4e-8a88-8c57991a42b3": "page 3 notes unspecified — segment revenue, asset quality, ratios, risk factors, MDA",
+      "a99ac138-e86f-4b7b-a366-9c84d63ecb48": "page 4 income_statement (auditor report) unspecified — auditor opinion, key audit matters, going concern"
+    },
+    "notes": "4-chunk corpus is intentionally thin — eval validity is limited and flagged in the report. Confidence-rule top_score>=0.03 branch cannot be exercised beyond the high path (~0.032 RRF top for 4 docs). Standalone-consolidated ambiguous/unspecified basis has no standalone financial figure on p3/p4, so that category is tested via p1 dual-statements only — documented as limitation.",
+    "category_counts": {
+      "single-part": 8,
+      "standalone-consolidated": 3,
+      "multi-part": 3,
+      "unanswerable": 4,
+      "qualitative": 2
+    }
+  },
+  "run_at": "2026-08-29T06:35:21.837238+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ok",
+    "env": "deployed",
+    "embedding_provider": "google"
+  },
+  "config": {
+    "embedding_provider": "google",
+    "embedding_dim": 768,
+    "qdrant_collection": "argus_chunks_deployed",
+    "groq_model": "openai/gpt-oss-120b",
+    "rrf_k": 60,
+    "retrieval_low_score_threshold": 0.02,
+    "faithfulness_threshold": 0.7,
+    "faithfulness_high_cut": 0.85
+  },
+  "dataset_path": "/Users/rajkumar/Documents/argus/backend/eval/golden_dataset.json",
+  "total": 20,
+  "category_counts": {
+    "single-part": 8,
+    "standalone-consolidated": 3,
+    "multi-part": 3,
+    "unanswerable": 4,
+    "qualitative": 2
+  },
+  "cat_metrics": {
+    "multi-part": {
+      "n": 3,
+      "faithfulness_pass_rate": 100.0,
+      "context_precision_mean": 100.0,
+      "citation_accuracy_mean": 100.0,
+      "answer_correct_rate": 100.0,
+      "context_precision_direct_mean": 41.66666666666667
+    },
+    "qualitative": {
+      "n": 2,
+      "faithfulness_pass_rate": 100.0,
+      "context_precision_mean": 100.0,
+      "citation_accuracy_mean": 100.0,
+      "answer_correct_rate": 100.0,
+      "context_precision_direct_mean": 25.0
+    },
+    "single-part": {
+      "n": 8,
+      "faithfulness_pass_rate": 100.0,
+      "context_precision_mean": 100.0,
+      "citation_accuracy_mean": 100.0,
+      "answer_correct_rate": 100.0,
+      "context_precision_direct_mean": 25.0
+    },
+    "standalone-consolidated": {
+      "n": 3,
+      "faithfulness_pass_rate": 100.0,
+      "context_precision_mean": 100.0,
+      "citation_accuracy_mean": 100.0,
+      "answer_correct_rate": 100.0,
+      "context_precision_direct_mean": 25.0
+    },
+    "unanswerable": {
+      "n": 4,
+      "faithfulness_pass_rate": 100.0,
+      "context_precision_mean": 100.0,
+      "citation_accuracy_mean": 100.0,
+      "answer_correct_rate": 100.0,
+      "context_precision_direct_mean": 6.25
+    }
+  },
+  "faith_pass_rate": 100.0,
+  "mean_faithfulness_score": 1.0,
+  "faithful_scores_count": 20,
+  "precision_mean": 100.0,
+  "precision_raw_mean": 100.0,
+  "citation_mean": 100.0,
+  "correctness_rate": 100.0,
+  "latency_stats": {
+    "mean_ms": 22259.2,
+    "p50_ms": 22469.4,
+    "p95_ms": 42858.2,
+    "min_ms": 4067.7,
+    "max_ms": 52791.0,
+    "total_s": 445.2
+  },
+  "guardrails": [
+    {
+      "name": "faithfulness",
+      "target": 90.0,
+      "measured": 100.0,
+      "pass": true
+    },
+    {
+      "name": "context_precision",
+      "target": 80.0,
+      "measured": 100.0,
+      "pass": true
+    },
+    {
+      "name": "citation_accuracy",
+      "target": 95.0,
+      "measured": 100.0,
+      "pass": true
+    }
+  ],
+  "semantic_threshold": 0.7,
+  "faithfulness_threshold": 0.7,
+  "sleep_s": 2.5,
+  "retrieval_method": "hybrid POST /query + direct retrieve()",
+  "per_question": [
+    {
+      "id": "q01",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the consolidated Net Profit for Q1 FY2027?",
+      "expected_answer": "11,093.59 Crore on consolidated basis",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "The consolidated Net Profit for Q1 FY2027 is 11,093.59 on consolidated basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['11093.59'] found in generated ['11093.59']",
+      "which_failed": [],
+      "latency_ms": 4067.7,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q02",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the consolidated Revenue from Operations for Q1 FY2027?",
+      "expected_answer": "72,589.42 Crore on consolidated basis",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "The consolidated Revenue from Operations for Q1 FY2027 is 72,589.42 on consolidated basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['72589.42'] found in generated ['72589.42']",
+      "which_failed": [],
+      "latency_ms": 11200.9,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q03",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the Capital Adequacy Ratio (CAR) as of June 30, 2026?",
+      "expected_answer": "19.2 percent on consolidated basis",
+      "expected_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "generated_answer": "The Capital Adequacy Ratio (CAR) was 19.2 percent on consolidated basis [1].",
+      "generated_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieved_for_precision": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['19.2'] found in generated ['19.2']",
+      "which_failed": [],
+      "latency_ms": 23408.0,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q04",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the Gross NPA Ratio as of June 30, 2026?",
+      "expected_answer": "1.24 percent on consolidated basis",
+      "expected_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "generated_answer": "The Gross NPA Ratio was 1.24 percent on consolidated basis [1].",
+      "generated_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieved_for_precision": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['1.24'] found in generated ['1.24']",
+      "which_failed": [],
+      "latency_ms": 18534.3,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q05",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What are Total Assets as of June 30, 2026?",
+      "expected_answer": "258,148.01 Crore on consolidated basis",
+      "expected_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "generated_answer": "Total Assets were 258,148.01 on consolidated basis [1].",
+      "generated_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieved_for_precision": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['258148.01'] found in generated ['258148.01']",
+      "which_failed": [],
+      "latency_ms": 23318.4,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q06",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the Retail Banking revenue for Q1 FY2027?",
+      "expected_answer": "42,345.67 Crore on unspecified basis",
+      "expected_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "generated_answer": "Retail Banking revenue was 42,345.67 Crore on unspecified basis [1].",
+      "generated_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieved_for_precision": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['42345.67'] found in generated ['42345.67']",
+      "which_failed": [],
+      "latency_ms": 20754.9,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q07",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the Tax Expense for Q1 FY2027 on consolidated basis?",
+      "expected_answer": "3,897.75 Crore on consolidated basis",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "Tax Expense was 3,897.75 on consolidated basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['3897.75'] found in generated ['3897.75']",
+      "which_failed": [],
+      "latency_ms": 22469.4,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q08",
+      "category": "single-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the Return on Equity (ROE) for Q1 FY2027?",
+      "expected_answer": "16.8 percent on unspecified basis",
+      "expected_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "generated_answer": "The Return on Equity (ROE) for Q1 FY2027 is 16.8 percent on unspecified basis [1].",
+      "generated_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieved_for_precision": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['16.8'] found in generated ['16.8']",
+      "which_failed": [],
+      "latency_ms": 23540.1,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q09",
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "question": "What is the Net Profit on standalone vs consolidated basis for Q1 FY2027?",
+      "expected_answer": "Consolidated Net Profit 11,093.59 Crore and standalone Net Profit 10,234.89 Crore for Q1 FY2027",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "Net Profit was 11,093.59 on consolidated basis [1]. Net Profit was 10,234.89 on standalone basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['11093.59', '10234.89'] found in generated ['11093.59', '10234.89']",
+      "which_failed": [],
+      "latency_ms": 25138.4,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q10",
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "question": "What is the Revenue from Operations on standalone vs consolidated basis for Q1 FY2027?",
+      "expected_answer": "Consolidated Revenue from Operations 72,589.42 Crore and standalone 68,234.56 Crore for Q1 FY2027",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "Revenue from Operations was 72,589.42 on consolidated basis [1]. Revenue from Operations was 68,234.56 on standalone basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['72589.42', '68234.56'] found in generated ['72589.42', '68234.56']",
+      "which_failed": [],
+      "latency_ms": 24053.0,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q11",
+      "category": "standalone-consolidated",
+      "answer_type": "numeric_exact",
+      "question": "What is the Earnings Per Share (EPS) on standalone vs consolidated basis for Q1 FY2027?",
+      "expected_answer": "Consolidated EPS 14.62 and standalone EPS 13.48 for Q1 FY2027",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "expected_pages": [
+        1
+      ],
+      "generated_answer": "Consolidated EPS was 14.62 on consolidated basis [1]. Standalone EPS was 13.48 on standalone basis [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['14.62', '13.48'] found in generated ['14.62', '13.48']",
+      "which_failed": [],
+      "latency_ms": 14641.6,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q12",
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the YoY revenue growth and what are the primary risk factors?",
+      "expected_answer": "YoY revenue growth 13.1 percent for consolidated Revenue from Operations (Q1 FY2027 vs Q1 FY2026) and primary risk factors include credit risk and concentration risk managed through sectoral and geographical limits",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "expected_pages": [
+        1,
+        3
+      ],
+      "generated_answer": "Revenue from Operations grew 13.1 percent YoY on consolidated basis [1]. | Credit risk is identified as the primary risk faced by the Bank, with concentration risk managed through sectoral and geographical limits [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high",
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0,
+        1.0
+      ],
+      "faithful_per_part": [
+        true,
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['13.1'] found in generated ['13.1']",
+      "which_failed": [],
+      "latency_ms": 42267.5,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.5,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q13",
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "question": "What are the Capital Adequacy Ratio and Gross NPA Ratio as of June 30, 2026?",
+      "expected_answer": "Capital Adequacy Ratio 19.2 percent and Gross NPA Ratio 1.24 percent as of June 30, 2026 on consolidated basis",
+      "expected_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "generated_answer": "The Capital Adequacy Ratio was 19.2 percent on consolidated basis [1]. | The Gross NPA Ratio was 1.24 percent on consolidated basis [1].",
+      "generated_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieved_for_precision": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high",
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0,
+        1.0
+      ],
+      "faithful_per_part": [
+        true,
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['19.2', '1.24'] found in generated ['19.2', '1.24']",
+      "which_failed": [],
+      "latency_ms": 52791.0,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q14",
+      "category": "multi-part",
+      "answer_type": "numeric_exact",
+      "question": "What is the standalone Net Profit for Q1 FY2027 and what is the Wholesale Banking revenue for Q1 FY2027?",
+      "expected_answer": "Standalone Net Profit 10,234.89 Crore (Q1 FY2027) and Wholesale Banking revenue 30,243.75 Crore",
+      "expected_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "expected_pages": [
+        1,
+        3
+      ],
+      "generated_answer": "The standalone Net Profit for Q1 FY2027 was 10,234.89 on standalone basis [1]. | Wholesale Banking revenue was 30,243.75 Crore on unspecified basis for Q1 FY2027 [1].",
+      "generated_citations": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieved_for_precision": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high",
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0,
+        1.0
+      ],
+      "faithful_per_part": [
+        true,
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['10234.89', '30243.75'] found in generated ['10234.89', '30243.75']",
+      "which_failed": [],
+      "latency_ms": 42858.2,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.5,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q15",
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "question": "What dividend was declared for Q1 FY2027?",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "generated_answer": "not enough information",
+      "generated_citations": [],
+      "retrieved_for_precision": [],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "blocked",
+      "confidences": [
+        "blocked"
+      ],
+      "is_blocked": true,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "Correctly returned 'not enough information'",
+      "which_failed": [],
+      "latency_ms": 10107.0,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.0,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q16",
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "question": "What are the related party transactions disclosed for Q1 FY2027?",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "generated_answer": "not enough information",
+      "generated_citations": [],
+      "retrieved_for_precision": [],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "blocked",
+      "confidences": [
+        "blocked"
+      ],
+      "is_blocked": true,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "Correctly returned 'not enough information'",
+      "which_failed": [],
+      "latency_ms": 6305.4,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.0,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q17",
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "question": "What is the Net Interest Margin (NIM) and what dividend policy was stated?",
+      "expected_answer": "Net Interest Margin 4.2 percent; dividend policy not enough information",
+      "expected_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "expected_pages": [
+        3
+      ],
+      "generated_answer": "The Net Interest Margin (NIM) is 4.2 percent on unspecified basis [1]. | not enough information",
+      "generated_citations": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieved_for_precision": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high",
+        "blocked"
+      ],
+      "is_blocked": true,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0,
+        1.0
+      ],
+      "faithful_per_part": [
+        true,
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "Mixed: all expected numbers ['4.2'] found and fallback phrase present",
+      "which_failed": [],
+      "latency_ms": 32558.8,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q18",
+      "category": "unanswerable",
+      "answer_type": "unanswerable",
+      "question": "Were there any exceptional items disclosed for Q1 FY2027?",
+      "expected_answer": "not enough information",
+      "expected_citations": [],
+      "expected_pages": [],
+      "generated_answer": "not enough information",
+      "generated_citations": [],
+      "retrieved_for_precision": [],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "blocked",
+      "confidences": [
+        "blocked"
+      ],
+      "is_blocked": true,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "Correctly returned 'not enough information'",
+      "which_failed": [],
+      "latency_ms": 9152.6,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.0,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q19",
+      "category": "qualitative",
+      "answer_type": "qualitative_semantic",
+      "question": "What is the auditor's opinion on going concern for the quarter ended June 30, 2026?",
+      "expected_answer": "Nothing has come to our attention that causes us to believe that the Bank is not a going concern",
+      "expected_citations": [
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "generated_answer": "The auditor states that nothing has come to their attention that causes them to believe the Bank is not a going concern for the quarter ended June 30, 2026 [1].",
+      "generated_citations": [
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieved_for_precision": [
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "Qualitative overlap 0.88 >= 0.70 (token_overlap=0.88 seq=0.69)",
+      "which_failed": [],
+      "latency_ms": 20451.1,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3",
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    },
+    {
+      "id": "q20",
+      "category": "qualitative",
+      "answer_type": "numeric_exact",
+      "question": "What is the Net Worth as of June 30, 2026?",
+      "expected_answer": "53,802.35 Crore on consolidated basis",
+      "expected_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "expected_pages": [
+        2
+      ],
+      "generated_answer": "Net Worth was 53,802.35 on consolidated basis [1].",
+      "generated_citations": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieved_for_precision": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392"
+      ],
+      "retrieval_method": "citation-proxy (direct unavailable)",
+      "cell_status": "done",
+      "confidences": [
+        "high"
+      ],
+      "is_blocked": false,
+      "faithful": true,
+      "faithfulness_score": 1.0,
+      "faithfulness_scores_per_part": [
+        1.0
+      ],
+      "faithful_per_part": [
+        true
+      ],
+      "context_precision": 1.0,
+      "context_precision_raw": 1.0,
+      "context_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "answer_correct": true,
+      "answer_correct_reason": "All expected numbers ['53802.35'] found in generated ['53802.35']",
+      "which_failed": [],
+      "latency_ms": 17566.1,
+      "http_status": 200,
+      "retrieved_for_precision_direct": [
+        "388b4ae1-255e-4ea6-9e59-aac7bac19392",
+        "a99ac138-e86f-4b7b-a366-9c84d63ecb48",
+        "10ff2459-c6a8-4288-b10c-c44d72ff359e",
+        "e9312953-06ea-4b4e-8a88-8c57991a42b3"
+      ],
+      "retrieval_method_direct": "direct retrieve()",
+      "context_precision_direct": 0.25,
+      "context_recall_direct": 1.0
+    }
+  ],
+  "direct_precision_mean": 23.75
+}
