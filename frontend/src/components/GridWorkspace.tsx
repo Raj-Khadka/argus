@@ -1,10 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Plus,
+  Trash2,
+  ShieldCheck,
+  ShieldAlert,
+  ShieldX,
+  Ban,
+  AlertTriangle,
+  Sparkles,
+} from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
 import { UploadScreen } from "./UploadScreen";
 import type { UploadedDoc } from "@/types/models";
+
+const QUICK_CHIPS: { label: string; question: string }[] = [
+  { label: "Consolidated Revenue", question: "What was the consolidated revenue growth year-over-year?" },
+  { label: "CAR", question: "What is the capital adequacy ratio (CAR)?" },
+  { label: "Net Profit", question: "What was the net profit for the period?" },
+  { label: "Risk Factors", question: "What are the primary risk factors disclosed?" },
+];
 
 const SAMPLE_DOC: UploadedDoc = {
   id: "43d3fb32-3396-4ccb-8669-2af26de4a257",
@@ -37,60 +54,63 @@ export function GridWorkspace() {
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
-      {/* Top bar — analyst tool, not marketing */}
-      <header className="mb-6 flex flex-col gap-3 border-b border-zinc-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-6 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-baseline gap-3">
-            <h1 className="text-[18px] font-semibold tracking-tight text-zinc-900">Argus</h1>
-            <span className="rounded-sm bg-zinc-900 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white">
+            <h1 className="text-[23px] font-semibold tracking-tight text-zinc-900">Argus</h1>
+            <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white">
               Grid Workspace
             </span>
-            <span className="text-[11px] text-zinc-500">Phase 5 · rows = docs · cols = questions</span>
           </div>
-          <p className="mt-1 max-w-xl text-[12px] leading-4 text-zinc-500">
-            Spreadsheet-native analysis. Every cell is one <span className="font-mono text-zinc-700">POST /query</span> per row × column, citations pending detail panel (Phase 6).
+          <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-zinc-600">
+            Upload filings, ask questions, verify with citations.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-zinc-500">
+        <div className="flex items-center gap-3">
+          <span className="text-[12px] text-zinc-500">
             {rows.length} doc{rows.length !== 1 ? "s" : ""} · {cols.length} question{cols.length !== 1 ? "s" : ""}
           </span>
           <button
             onClick={clearGrid}
-            className="rounded-sm border border-zinc-200 px-2.5 py-1 text-[12px] text-zinc-600 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-600 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
           >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden />
             Clear grid
           </button>
         </div>
       </header>
 
-      {/* Upload + sample */}
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <div className="flex flex-col gap-3">
+      {/* Upload + sample — left rail fixed width, right grid fills and constrains scroll internally (min-w-0 critical) */}
+      <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <UploadScreen currentCols={cols} onAppendRows={appendRows} />
-          <div className="rounded-sm border border-zinc-200 bg-white p-3">
-            <div className="text-[12px] font-medium text-zinc-700">Sample doc</div>
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-zinc-900">
+              <Sparkles className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
+              Sample doc
+            </div>
             <p className="mt-1 text-[12px] leading-4 text-zinc-500">
-              Reuses the already ingested <span className="font-mono text-zinc-700">{SAMPLE_DOC.id.slice(0, 8)}…</span> on Qdrant Cloud.
+              Reuses the already ingested <span className="font-mono text-zinc-600">{SAMPLE_DOC.id.slice(0, 8)}…</span> filing.
             </p>
             <button
               onClick={handleAddSample}
               disabled={rows.some((r) => r.id === SAMPLE_DOC.id)}
-              className="mt-3 w-full rounded-sm bg-zinc-900 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-400"
             >
-              {rows.some((r) => r.id === SAMPLE_DOC.id) ? "Sample added" : "Add sample doc — reuse without re-ingest"}
+              <Plus className="h-4 w-4" aria-hidden />
+              {rows.some((r) => r.id === SAMPLE_DOC.id) ? "Sample added" : "Add sample doc"}
             </button>
             {!sampleAdded && rows.length === 0 && (
-              <p className="mt-2 text-[11px] text-zinc-400">Tip: add the sample to verify the three required questions without uploading.</p>
+              <p className="mt-2 text-[11px] leading-4 text-zinc-500">Tip: try the sample to see the grid without uploading.</p>
             )}
           </div>
         </div>
 
-        {/* Grid + add-column */}
-        <div className="flex flex-col gap-3">
-          <div className="rounded-sm border border-zinc-200 bg-white p-3">
-            <label className="block text-[11px] font-semibold uppercase tracking-widest text-zinc-600">Add a question as a new column</label>
-            <div className="mt-2 flex gap-2">
+        {/* Grid + add-column — min-w-0 ensures grid's horizontal scroll stays confined (page never stretches) */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+            <label className="block text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Add a question as a new column</label>
+            <div className="mt-3 flex gap-2">
               <input
                 value={questionDraft}
                 onChange={(e) => setQuestionDraft(e.target.value)}
@@ -100,58 +120,61 @@ export function GridWorkspace() {
                     handleAddColumn();
                   }
                 }}
-                placeholder='e.g. What was consolidated revenue growth YoY? or What is CAR and CEO favorite color?'
-                className="flex-1 rounded-sm border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                placeholder="e.g. What was consolidated revenue growth YoY?"
+                className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-[13px] text-zinc-900 placeholder:text-zinc-500 shadow-sm focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
               />
               <button
                 onClick={handleAddColumn}
                 disabled={!questionDraft.trim()}
-                className="shrink-0 rounded-sm bg-zinc-900 px-4 py-2 text-[13px] font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-300"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-300"
               >
+                <Plus className="h-4 w-4" aria-hidden />
                 Add column
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-zinc-500">
-              Applies to all rows at once — one <span className="font-mono">POST /query</span> per row, concurrently (
-              <span className="font-mono">Promise.allSettled</span> so one failure doesn’t block siblings). Try an unanswerable question to see <em>blocked</em> vs <em>error</em>.
+            <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+              One question creates a new column — answered for every document at once. Try an unanswerable question to see <em>Blocked</em> vs <em>Error</em>.
             </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {[
-                "What was HDFC Bank consolidated revenue growth YoY in Q1 FY2027?",
-                "What is the capital adequacy ratio (CAR) in Q1 FY2027?",
-                "What is the CEO favorite color?",
-              ].map((q) => (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {QUICK_CHIPS.map(({ label, question }) => (
                 <button
-                  key={q}
-                  onClick={() => setQuestionDraft(q)}
-                  className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-white"
+                  key={label}
+                  onClick={() => setQuestionDraft(question)}
+                  className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
                 >
-                  {q.slice(0, 44)}…
+                  {label}
                 </button>
               ))}
             </div>
           </div>
 
-          <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
+          <div className="min-w-0">
+            <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
+          </div>
 
-          {/* Legend — accessible, not color alone */}
-          <div className="rounded-sm border border-zinc-200 bg-zinc-50 px-3 py-2">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-600">Legend</div>
-            <div className="mt-1.5 flex flex-wrap gap-3 text-[11px]">
-              <span>
-                <span className="mr-1 text-emerald-600">● High</span>
-                <span className="text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
+          {/* Legend — accessible: icon + label, never color alone */}
+          <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Legend</div>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
+              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> High
+                <span className="font-normal text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
               </span>
-              <span className="text-amber-700">● Med</span>
-              <span className="text-orange-700">● Low</span>
-              <span className="text-zinc-600">○ Blocked</span>
-              <span className="text-red-700">⚠ Error</span>
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Med
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-orange-800">
+                <ShieldX className="h-3.5 w-3.5" aria-hidden /> Low
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
+                <Ban className="h-3.5 w-3.5" aria-hidden /> Blocked
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-red-700">
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Error
+              </span>
             </div>
-            <p className="mt-1 text-[11px] text-zinc-500">
-              <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct per spec, never conflated.
-            </p>
-            <p className="mt-1 text-[11px] text-zinc-400">
-              Frontend simulates queued→retrieving→generating; API is synchronous per Phase 4 — true streaming is a Phase 8 gap.
+            <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+              <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct, never conflated.
             </p>
           </div>
         </div>

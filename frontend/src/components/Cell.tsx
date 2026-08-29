@@ -1,20 +1,14 @@
 "use client";
 
 import type { CellUIState } from "@/types/models";
+import { FileText, Clock3, Search, Ban, AlertTriangle } from "lucide-react";
 import { Badge } from "./Badge";
-
-/**
- * Per-cell renderer for the grid.
- * Honest status: queued/retrieving/generating are CLIENT-SIMULATED
- * for progressive feel (Phase 4 POST /query is sync). The comment
- * makes the gap explicit for Phase 8 observability.
- */
 export function GridCell({ state }: { state: CellUIState | undefined }) {
   if (!state || state.status === "queued") {
     return (
-      <div className="flex h-full min-h-[88px] flex-col justify-center gap-2 p-3">
-        <div className="flex items-center gap-2 text-[12px] text-zinc-400">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-zinc-300" aria-hidden />
+      <div className="flex h-full min-h-[96px] flex-col justify-center gap-2 p-3">
+        <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
+          <Clock3 className="h-3.5 w-3.5 text-zinc-400" aria-hidden />
           Queued
         </div>
         <div className="space-y-1.5">
@@ -27,28 +21,31 @@ export function GridCell({ state }: { state: CellUIState | undefined }) {
 
   if (state.status === "retrieving" || state.status === "generating") {
     const label = state.status === "retrieving" ? "Retrieving" : "Generating";
+    const Icon = state.status === "retrieving" ? Search : FileText;
     return (
-      <div className="flex h-full min-h-[88px] flex-col justify-center gap-2 p-3" aria-live="polite">
-        <div className="flex items-center gap-2 text-[12px] font-medium text-zinc-600">
-          <span className="inline-flex h-3 w-3 animate-spin rounded-full border border-zinc-300 border-t-zinc-700" aria-hidden />
+      <div className="flex h-full min-h-[96px] flex-col justify-center gap-2 p-3" aria-live="polite">
+        <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-600">
+          <Icon className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
           {label}
-          <span className="text-zinc-400">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
+          <span className="font-normal text-zinc-500">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
+          <span className="ml-1 inline-flex h-3 w-3 animate-spin rounded-full border border-zinc-300 border-t-zinc-600" aria-hidden />
         </div>
         <div className="h-2 w-full animate-pulse rounded bg-zinc-100" />
-        <span className="text-[11px] text-zinc-400">client-side stage (API is sync) — Phase 8 will stream true trace</span>
       </div>
     );
   }
 
   if (state.status === "error") {
     return (
-      <div className="flex h-full min-h-[88px] flex-col gap-2 bg-red-50/60 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-red-700">Error</span>
+      <div className="flex h-full min-h-[96px] flex-col gap-2 bg-red-50/60 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-red-700">
+            <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+            Error
+          </span>
           <Badge confidence="blocked" isError />
         </div>
         <p className="line-clamp-3 text-[13px] leading-5 text-red-800">
-          {/* React escapes by default — no dangerouslySetInnerHTML */}
           {state.error ?? "Query failed — see console."}
         </p>
         <span className="text-[11px] text-red-600/70">Infra failure, distinct from “not enough information”</span>
@@ -60,7 +57,7 @@ export function GridCell({ state }: { state: CellUIState | undefined }) {
   const cell = state.cell;
   if (!cell) {
     return (
-      <div className="p-3 text-[13px] text-zinc-400">No data</div>
+      <div className="p-3 text-[13px] text-zinc-500">No data</div>
     );
   }
 
@@ -68,21 +65,23 @@ export function GridCell({ state }: { state: CellUIState | undefined }) {
   if (cell.status === "blocked") {
     const part = cell.parts[0];
     return (
-      <div className="flex h-full min-h-[88px] flex-col gap-2 bg-zinc-50 p-3">
+      <div className="flex h-full min-h-[96px] flex-col gap-2 bg-zinc-50 p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">Blocked</span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
+            <Ban className="h-3.5 w-3.5" aria-hidden />
+            Blocked
+          </span>
           <Badge confidence="blocked" />
         </div>
         <p className="text-[13px] italic leading-5 text-zinc-500">{part?.answer ?? "not enough information"}</p>
-        <span className="text-[11px] text-zinc-400">No citing chunks — “not enough information” per guardrail</span>
+        <span className="text-[11px] text-zinc-500">No citing chunks — “not enough information” per guardrail</span>
       </div>
     );
   }
 
   // Done: may have 1+ parts (multi-part). Render each part sequentially with its badge.
-  // For portfolio readability, show parts stacked with divider.
   return (
-    <div className="flex h-full min-h-[88px] flex-col gap-3 p-3">
+    <div className="flex h-full min-h-[96px] flex-col gap-3 p-3">
       {cell.parts.map((part, idx) => {
         const isBlockedPart = part.confidence === "blocked";
         return (
@@ -99,9 +98,16 @@ export function GridCell({ state }: { state: CellUIState | undefined }) {
               <p className="line-clamp-4 text-[13px] leading-5 text-zinc-900">{part.answer}</p>
             )}
             {part.citations.length > 0 && !isBlockedPart && (
-              <span className="mt-1 block text-[11px] text-zinc-500">
-                {part.citations.length} citation{part.citations.length > 1 ? "s" : ""} · p.{" "}
-                {part.citations.map((c) => c.page_number).join(", ")}
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-zinc-700 shadow-sm">
+                <FileText className="h-3 w-3 shrink-0 text-zinc-500" aria-hidden />
+                <span>
+                  {part.citations.length} {part.citations.length === 1 ? "citation" : "citations"}
+                </span>
+                <span className="h-3 w-px bg-zinc-200" aria-hidden />
+                <span className="inline-flex items-center gap-1 text-zinc-600">
+                  <FileText className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden />
+                  p. {part.citations.map((c) => c.page_number).join(", ")}
+                </span>
               </span>
             )}
           </div>

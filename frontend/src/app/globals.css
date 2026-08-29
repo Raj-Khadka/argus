@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+/*
+  Argus light theme — centralized tokens (Req #1).
+  Neutral gray palette + single accent (zinc-900) as placeholder.
+  All component colors reference these variables via Tailwind @theme
+  so a brand palette swap is one edit here, not scattered hex values.
+  Contrast targets WCAG AA minimum:
+    - zinc-900 #18181b on white 17.4:1
+    - zinc-600 #52525b on white 7.1:1
+    - zinc-500 #71717a on white 4.8:1 (large/secondary only)
+    - amber-800/orange-800/red-700/emerald-700 validated on 50 tints ≥4.5:1
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* surfaces */
+  --background: #f8f9fb;
+  --foreground: #18181b;
+  --surface: #ffffff;
+  --surface-subtle: #f9fafb;
+  --surface-muted: #f4f4f5;
+  --surface-hover: #fafafa;
+
+  /* borders */
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --border-subtle: #f4f4f5;
+
+  /* text hierarchy (page title → section label → body → meta) */
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
+  --text-muted: #a1a1aa;
+
+  /* primary / accent — neutral placeholder (zinc-900). Swap in one place. */
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --primary-hover: #27272a;
+  --accent: #18181b;
+  --ring: #18181b;
+
+  /* status — badge backgrounds are 50 tints, text is 700-800 for AA */
+  --status-high-bg: #ecfdf5;
+  --status-high-text: #047857;
+  --status-high-ring: #a7f3d0;
+  --status-high-dot: #10b981;
+
+  --status-med-bg: #fffbeb;
+  --status-med-text: #b45309;
+  --status-med-ring: #fde68a;
+  --status-med-dot: #f59e0b;
+
+  --status-low-bg: #fff7ed;
+  --status-low-text: #9a3412;
+  --status-low-ring: #fed7aa;
+  --status-low-dot: #f97316;
+
+  --status-blocked-bg: #f4f4f5;
+  --status-blocked-text: #52525b;
+  --status-blocked-ring: #e4e4e7;
+
+  --status-error-bg: #fef2f2;
+  --status-error-text: #b91c1c;
+  --status-error-ring: #fecaca;
+
+  /* grid */
+  --grid-header-bg: #18181b;
+  --grid-header-text: #ffffff;
+  --grid-line: #e4e4e7;
+  --grid-doc-shadow: 4px 0 12px rgba(0, 0, 0, 0.06);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* subtle scrollbar for grid container — 2026 SaaS polish */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
