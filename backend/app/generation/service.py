@@ -84,127 +84,145 @@ def generate_from_chunks(
     Returns:
         Cell with single-element parts list per Phase 4 contract.
     """
-    # Generate IDs if not provided (so caller can just get a Cell)
-    doc_id = document_id or uuid4()
-    q_id = question_id or uuid4()
+    from app.observability.tracer import trace_span
 
-    # ── 1. Low-score guardrail (before any LLM call) ─────────────────────
-    if top_score is None or top_score < RETRIEVAL_LOW_SCORE_THRESHOLD:
-        logger.info(
-            "generation_guardrail_triggered question=%r top_score=%s threshold=%s — skipping LLM",
-            question[:80],
-            top_score,
-            RETRIEVAL_LOW_SCORE_THRESHOLD,
-        )
-        result = GenerationResult(
-            answer=NOT_ENOUGH_INFO,
-            confidence=CellConfidence.BLOCKED,
-            citations=[],
-            faithfulness=None,
-            guardrail_triggered=True,
-            top_score=top_score,
-        )
-        return _to_cell(result, doc_id, q_id)
+    with trace_span(
+        "generation.generate_from_chunks",
+        {"top_score": top_score, "chunk_count": len(chunks), "query_preview": question[:60], "skip_faithfulness": skip_faithfulness},
+    ) as span_meta:
+        # Generate IDs if not provided (so caller can just get a Cell)
+        doc_id = document_id or uuid4()
+        q_id = question_id or uuid4()
 
-    # ── 2. Build context-only prompt (top-5) ──────────────────────────────
-    system_prompt, user_prompt = build_prompt(question, chunks[:RETRIEVAL_FINAL_TOP_N])
-
-    # ── 3. LLM call (Groq) ────────────────────────────────────────────────
-    from app.generation.llm import call_groq
-
-    try:
-        answer = call_groq(system_prompt, user_prompt)
-    except Exception as e:
-        # Phase 4 fix: retryable errors (Groq 429 / transient 5xx) must NOT be
-        # swallowed as BLOCKED — orchestration layer needs to distinguish
-        # infra failure (→ cell status ERROR) from legitimate insufficient
-        # context (→ BLOCKED with NOT_ENOUGH_INFO). Without this, a rate-limit
-        # would look like a real blocked answer. Non-retryable LLM errors (e.g.
-        # auth, bad request) still map to BLOCKED per original Phase 3 behavior.
-        _is_retryable_flag = False
-        try:
-            from app.generation.llm import _is_retryable as _check_retryable
-
-            _is_retryable_flag = _check_retryable(e)
-            if not _is_retryable_flag and e.__cause__ is not None:
-                try:
-                    _is_retryable_flag = _check_retryable(e.__cause__)  # type: ignore[arg-type]
-                except Exception:
-                    pass
-        except Exception as _check_err:
-            logger.debug("retryable check failed: %s", _check_err)
-        if _is_retryable_flag:
-            logger.error(
-                "generation LLM call failed with retryable error (Groq 429/5xx), propagating for orchestration retry: %s",
-                e,
-                exc_info=True,
+        # ── 1. Low-score guardrail (before any LLM call) ─────────────────────
+        if top_score is None or top_score < RETRIEVAL_LOW_SCORE_THRESHOLD:
+            logger.info(
+                "generation_guardrail_triggered question=%r top_score=%s threshold=%s — skipping LLM",
+                question[:80],
+                top_score,
+                RETRIEVAL_LOW_SCORE_THRESHOLD,
             )
-            raise
-        logger.error("generation LLM call failed: %s", e, exc_info=True)
+            span_meta["guardrail_triggered"] = True
+            span_meta["confidence"] = CellConfidence.BLOCKED.value
+            result = GenerationResult(
+                answer=NOT_ENOUGH_INFO,
+                confidence=CellConfidence.BLOCKED,
+                citations=[],
+                faithfulness=None,
+                guardrail_triggered=True,
+                top_score=top_score,
+            )
+            return _to_cell(result, doc_id, q_id)
+
+        # ── 2. Build context-only prompt (top-5) ──────────────────────────────
+        system_prompt, user_prompt = build_prompt(question, chunks[:RETRIEVAL_FINAL_TOP_N])
+
+        # ── 3. LLM call (Groq) ────────────────────────────────────────────────
+        from app.generation.llm import call_groq
+
+        try:
+            answer = call_groq(system_prompt, user_prompt)
+        except Exception as e:
+            # Phase 4 fix: retryable errors (Groq 429 / transient 5xx) must NOT be
+            # swallowed as BLOCKED — orchestration layer needs to distinguish
+            # infra failure (→ cell status ERROR) from legitimate insufficient
+            # context (→ BLOCKED with NOT_ENOUGH_INFO). Without this, a rate-limit
+            # would look like a real blocked answer. Non-retryable LLM errors (e.g.
+            # auth, bad request) still map to BLOCKED per original Phase 3 behavior.
+            _is_retryable_flag = False
+            try:
+                from app.generation.llm import _is_retryable as _check_retryable
+
+                _is_retryable_flag = _check_retryable(e)
+                if not _is_retryable_flag and e.__cause__ is not None:
+                    try:
+                        _is_retryable_flag = _check_retryable(e.__cause__)  # type: ignore[arg-type]
+                    except Exception:
+                        pass
+            except Exception as _check_err:
+                logger.debug("retryable check failed: %s", _check_err)
+            if _is_retryable_flag:
+                logger.error(
+                    "generation LLM call failed with retryable error (Groq 429/5xx), propagating for orchestration retry: %s",
+                    e,
+                    exc_info=True,
+                )
+                span_meta["error"] = f"retryable: {type(e).__name__}: {e}"[:300]
+                span_meta["guardrail_triggered"] = False
+                raise
+            logger.error("generation LLM call failed: %s", e, exc_info=True)
+            span_meta["error"] = f"{type(e).__name__}: {e}"[:300]
+            span_meta["guardrail_triggered"] = False
+            result = GenerationResult(
+                answer=NOT_ENOUGH_INFO,
+                confidence=CellConfidence.BLOCKED,
+                citations=[],
+                faithfulness=None,
+                guardrail_triggered=False,
+                top_score=top_score,
+            )
+            # Keep status BLOCKED but also surface error via answer? Spec says return fixed string on failure.
+            span_meta["confidence"] = CellConfidence.BLOCKED.value
+            return _to_cell(result, doc_id, q_id)
+
+        # The model may return the fixed fallback string (correct behavior if context insufficient)
+        is_fallback = answer.strip().lower() == NOT_ENOUGH_INFO.lower()
+        span_meta["is_fallback"] = is_fallback
+
+        # ── 4. Citation mapping ───────────────────────────────────────────────
+        # Same chunk list used for generation (top-5 truncated)
+        top_for_citations = chunks[:RETRIEVAL_FINAL_TOP_N]
+        citations = extract_citations(answer, top_for_citations) if not is_fallback else []
+
+        # ── 5. Faithfulness check (against same top-5) ───────────────────────
+        faithfulness: FaithfulnessResult | None = None
+        if not skip_faithfulness:
+            faithfulness = check_faithfulness(answer, top_for_citations)
+        else:
+            # Skipped path: treat fallback as faithful, else medium confidence placeholder
+            if is_fallback:
+                faithfulness = FaithfulnessResult(
+                    faithfulness_score=1.0, passed=True, reason="skipped — fallback string", raw_judge_output=""
+                )
+            else:
+                # No judge — leave None and let confidence fall through to medium/low
+                faithfulness = None
+
+        # ── 6. Confidence scoring ─────────────────────────────────────────────
+        # Faithfulness None + fallback => blocked; else derive from faithfulness if present
+        if is_fallback:
+            confidence = CellConfidence.BLOCKED
+        else:
+            confidence = compute_confidence(
+                top_score=top_score,
+                faithfulness_score=faithfulness.faithfulness_score if faithfulness else None,
+                faithfulness_passed=faithfulness.passed if faithfulness else None,
+                answer=answer,
+            )
+
         result = GenerationResult(
-            answer=NOT_ENOUGH_INFO,
-            confidence=CellConfidence.BLOCKED,
-            citations=[],
-            faithfulness=None,
+            answer=answer,
+            confidence=confidence,
+            citations=citations,
+            faithfulness=faithfulness,
             guardrail_triggered=False,
             top_score=top_score,
         )
-        # Keep status BLOCKED but also surface error via answer? Spec says return fixed string on failure.
-        return _to_cell(result, doc_id, q_id)
-
-    # The model may return the fixed fallback string (correct behavior if context insufficient)
-    is_fallback = answer.strip().lower() == NOT_ENOUGH_INFO.lower()
-
-    # ── 4. Citation mapping ───────────────────────────────────────────────
-    # Same chunk list used for generation (top-5 truncated)
-    top_for_citations = chunks[:RETRIEVAL_FINAL_TOP_N]
-    citations = extract_citations(answer, top_for_citations) if not is_fallback else []
-
-    # ── 5. Faithfulness check (against same top-5) ───────────────────────
-    faithfulness: FaithfulnessResult | None = None
-    if not skip_faithfulness:
-        faithfulness = check_faithfulness(answer, top_for_citations)
-    else:
-        # Skipped path: treat fallback as faithful, else medium confidence placeholder
-        if is_fallback:
-            faithfulness = FaithfulnessResult(
-                faithfulness_score=1.0, passed=True, reason="skipped — fallback string", raw_judge_output=""
-            )
-        else:
-            # No judge — leave None and let confidence fall through to medium/low
-            faithfulness = None
-
-    # ── 6. Confidence scoring ─────────────────────────────────────────────
-    # Faithfulness None + fallback => blocked; else derive from faithfulness if present
-    if is_fallback:
-        confidence = CellConfidence.BLOCKED
-    else:
-        confidence = compute_confidence(
-            top_score=top_score,
-            faithfulness_score=faithfulness.faithfulness_score if faithfulness else None,
-            faithfulness_passed=faithfulness.passed if faithfulness else None,
-            answer=answer,
+        logger.info(
+            "generation done question=%r answer_preview=%r confidence=%s faithfulness=%.2f top_score=%s citations=%d guardrail=%s",
+            question[:80],
+            answer[:120],
+            confidence.value,
+            faithfulness.faithfulness_score if faithfulness else -1,
+            top_score,
+            len(citations),
+            False,
         )
-
-    result = GenerationResult(
-        answer=answer,
-        confidence=confidence,
-        citations=citations,
-        faithfulness=faithfulness,
-        guardrail_triggered=False,
-        top_score=top_score,
-    )
-    logger.info(
-        "generation done question=%r answer_preview=%r confidence=%s faithfulness=%.2f top_score=%s citations=%d guardrail=%s",
-        question[:80],
-        answer[:120],
-        confidence.value,
-        faithfulness.faithfulness_score if faithfulness else -1,
-        top_score,
-        len(citations),
-        False,
-    )
-    return _to_cell(result, doc_id, q_id)
+        span_meta["confidence"] = confidence.value
+        span_meta["faithfulness_score"] = faithfulness.faithfulness_score if faithfulness else None
+        span_meta["citation_count"] = len(citations)
+        span_meta["guardrail_triggered"] = False
+        return _to_cell(result, doc_id, q_id)
 
 
 def generate(
@@ -236,35 +254,43 @@ def generate(
         NotImplementedError from the reranker — that path is intentionally not wired
         per AGENTS.md and the Phase 3 prompt; callers should handle that.
     """
-    # Validate UUID early (mirrors retrieve()'s check for clearer error surface)
-    doc_id_str = str(document_id)
-    try:
-        doc_uuid = UUID(doc_id_str)
-    except ValueError as e:
-        raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
+    from app.observability.tracer import trace_span
 
-    q_uuid = uuid4()  # question_id for this generation turn
+    with trace_span("generation.generate", {"query_preview": question[:60], "skip_faithfulness": skip_faithfulness}) as span_meta:
+        # Validate UUID early (mirrors retrieve()'s check for clearer error surface)
+        doc_id_str = str(document_id)
+        try:
+            doc_uuid = UUID(doc_id_str)
+        except ValueError as e:
+            span_meta["error"] = str(e)
+            raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
 
-    # Retrieval (dense + BM25 + RRF + reranker)
-    kwargs = {}
-    if top_k_dense is not None:
-        kwargs["top_k_dense"] = top_k_dense
-    if top_k_sparse is not None:
-        kwargs["top_k_sparse"] = top_k_sparse
-    if top_n is not None:
-        kwargs["top_n"] = top_n
+        q_uuid = uuid4()  # question_id for this generation turn
 
-    retrieval: RetrievalResult = retrieve(doc_id_str, question, **kwargs)
+        # Retrieval (dense + BM25 + RRF + reranker)
+        kwargs = {}
+        if top_k_dense is not None:
+            kwargs["top_k_dense"] = top_k_dense
+        if top_k_sparse is not None:
+            kwargs["top_k_sparse"] = top_k_sparse
+        if top_n is not None:
+            kwargs["top_n"] = top_n
 
-    # Generation from the retrieved chunks
-    return generate_from_chunks(
-        question=question,
-        chunks=retrieval.chunks,
-        top_score=retrieval.top_score,
-        document_id=doc_uuid,
-        question_id=q_uuid,
-        skip_faithfulness=skip_faithfulness,
-    )
+        retrieval: RetrievalResult = retrieve(doc_id_str, question, **kwargs)
+
+        # Generation from the retrieved chunks
+        cell = generate_from_chunks(
+            question=question,
+            chunks=retrieval.chunks,
+            top_score=retrieval.top_score,
+            document_id=doc_uuid,
+            question_id=q_uuid,
+            skip_faithfulness=skip_faithfulness,
+        )
+        span_meta["status"] = cell.status.value
+        span_meta["top_score"] = retrieval.top_score
+        span_meta["parts"] = len(cell.parts)
+        return cell
 
 
 def generate_direct(

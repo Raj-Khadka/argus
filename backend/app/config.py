@@ -190,3 +190,9 @@ GROQ_TEMPERATURE: float = _settings.groq_temperature
 # Faithfulness failure log — JSONL, consumable by Phase 7 eval pipeline.
 # Kept under backend/data/processed so it is gitignored (data/ is ignored).
 FAITHFULNESS_LOG_PATH = PROCESSED_DIR / "faithfulness_failures.jsonl"
+
+# Phase 8 — Observability traces (JSONL, gitignored under data/processed).
+# Per plan §10-11: spans + per-query aggregates, sync append + lock, no new dep.
+TRACE_DIR = PROCESSED_DIR / "traces"
+TRACE_SPANS_PATH = TRACE_DIR / "spans.jsonl"
+TRACE_QUERIES_PATH = TRACE_DIR / "queries.jsonl"

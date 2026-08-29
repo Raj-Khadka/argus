@@ -68,77 +68,94 @@ def retrieve(
         NotImplementedError: if APP_ENV=local (LocalCrossEncoderReranker stub).
         FileNotFoundError: if BM25 or Qdrant index missing (ingestion required).
     """
-    doc_id_str = str(document_id)
-    # Validate UUID format early
-    try:
-        UUID(doc_id_str)
-    except ValueError as e:
-        raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
+    from app.observability.tracer import trace_span
 
-    if not query or not query.strip():
-        logger.warning("retrieve: empty query for doc=%s", doc_id_str)
-        return RetrievalResult(chunks=[], top_score=None, fused_ranking=[])
+    with trace_span(
+        "retrieval.retrieve",
+        {"top_k_dense": top_k_dense, "top_k_sparse": top_k_sparse, "top_n": top_n, "rrf_k": rrf_k, "query_preview": query[:80]},
+    ) as span_meta:
+        doc_id_str = str(document_id)
+        # Validate UUID format early
+        try:
+            UUID(doc_id_str)
+        except ValueError as e:
+            span_meta["error"] = str(e)
+            span_meta["top_score"] = None
+            raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
 
-    logger.info("retrieve start doc=%s query=%r", doc_id_str, query[:80])
+        if not query or not query.strip():
+            logger.warning("retrieve: empty query for doc=%s", doc_id_str)
+            span_meta["returned"] = 0
+            span_meta["top_score"] = None
+            return RetrievalResult(chunks=[], top_score=None, fused_ranking=[])
 
-    # 1. Dense
-    dense_results = dense_search(doc_id_str, query, top_k=top_k_dense)
+        logger.info("retrieve start doc=%s query=%r", doc_id_str, query[:80])
 
-    # 2. Sparse
-    sparse_results = bm25_search(doc_id_str, query, top_k=top_k_sparse)
+        # 1. Dense
+        dense_results = dense_search(doc_id_str, query, top_k=top_k_dense)
 
-    # 3. Fusion
-    fused = rrf_fuse(dense_results, sparse_results, k=rrf_k)
-    # Log intermediate rankings side-by-side (spec §4 requirement)
-    logger.info(
-        "retrieve fusion doc=%s dense_n=%d sparse_n=%d fused_n=%d",
-        doc_id_str,
-        len(dense_results),
-        len(sparse_results),
-        len(fused),
-    )
-    # Detailed side-by-side at info level for inspectability
-    dense_preview = [(str(c.chunk_id)[:8], round(s, 4)) for c, s in dense_results[:5]]
-    sparse_preview = [(str(c.chunk_id)[:8], round(s, 4)) for c, s in sparse_results[:5]]
-    fused_preview = [(str(c.chunk_id)[:8], round(s, 5)) for c, s in fused[:5]]
-    logger.info(
-        "retrieve rankings doc=%s\n  dense: %s\n  bm25:  %s\n  fused: %s",
-        doc_id_str,
-        dense_preview,
-        sparse_preview,
-        fused_preview,
-    )
+        # 2. Sparse
+        sparse_results = bm25_search(doc_id_str, query, top_k=top_k_sparse)
 
-    top_fused_score: float | None = fused[0][1] if fused else None
+        # 3. Fusion
+        fused = rrf_fuse(dense_results, sparse_results, k=rrf_k)
+        # Log intermediate rankings side-by-side (spec §4 requirement)
+        logger.info(
+            "retrieve fusion doc=%s dense_n=%d sparse_n=%d fused_n=%d",
+            doc_id_str,
+            len(dense_results),
+            len(sparse_results),
+            len(fused),
+        )
+        # Detailed side-by-side at info level for inspectability
+        dense_preview = [(str(c.chunk_id)[:8], round(s, 4)) for c, s in dense_results[:5]]
+        sparse_preview = [(str(c.chunk_id)[:8], round(s, 4)) for c, s in sparse_results[:5]]
+        fused_preview = [(str(c.chunk_id)[:8], round(s, 5)) for c, s in fused[:5]]
+        logger.info(
+            "retrieve rankings doc=%s\n  dense: %s\n  bm25:  %s\n  fused: %s",
+            doc_id_str,
+            dense_preview,
+            sparse_preview,
+            fused_preview,
+        )
 
-    if not fused:
-        logger.info("retrieve no fused candidates for doc=%s query=%r", doc_id_str, query[:60])
-        return RetrievalResult(chunks=[], top_score=None, fused_ranking=[])
+        top_fused_score: float | None = fused[0][1] if fused else None
+        span_meta["top_score"] = round(top_fused_score, 5) if top_fused_score is not None else None
+        span_meta["dense_n"] = len(dense_results)
+        span_meta["sparse_n"] = len(sparse_results)
+        span_meta["fused_n"] = len(fused)
 
-    # 4. Rerank — factory derived from APP_ENV
-    reranker = get_reranker()
-    # Reranker expects list[Chunk] ordered by fused relevance
-    fused_chunks = [c for c, _ in fused]
-    reranked = reranker.rerank(query, fused_chunks, top_n=top_n)
+        if not fused:
+            logger.info("retrieve no fused candidates for doc=%s query=%r", doc_id_str, query[:60])
+            span_meta["returned"] = 0
+            return RetrievalResult(chunks=[], top_score=None, fused_ranking=[])
 
-    # For passthrough, top_score stays fused top; for future cross-encoder,
-    # reranked scores would differ but we still surface fused top for now.
-    # If reranked is shorter (fewer chunks than fused), still surface same top_score.
-    result = RetrievalResult(
-        chunks=reranked,
-        top_score=top_fused_score,
-        fused_ranking=fused,
-    )
+        # 4. Rerank — factory derived from APP_ENV
+        reranker = get_reranker()
+        # Reranker expects list[Chunk] ordered by fused relevance
+        fused_chunks = [c for c, _ in fused]
+        reranked = reranker.rerank(query, fused_chunks, top_n=top_n)
 
-    logger.info(
-        "retrieve done doc=%s query=%r returned=%d top_score=%s",
-        doc_id_str,
-        query[:60],
-        len(reranked),
-        round(top_fused_score, 5) if top_fused_score is not None else None,
-    )
+        # For passthrough, top_score stays fused top; for future cross-encoder,
+        # reranked scores would differ but we still surface fused top for now.
+        # If reranked is shorter (fewer chunks than fused), still surface same top_score.
+        result = RetrievalResult(
+            chunks=reranked,
+            top_score=top_fused_score,
+            fused_ranking=fused,
+        )
 
-    return result
+        logger.info(
+            "retrieve done doc=%s query=%r returned=%d top_score=%s",
+            doc_id_str,
+            query[:60],
+            len(reranked),
+            round(top_fused_score, 5) if top_fused_score is not None else None,
+        )
+
+        span_meta["returned"] = len(reranked)
+
+        return result
 
 
 # Backwards-compatible alias: some callers may expect list[Chunk] directly

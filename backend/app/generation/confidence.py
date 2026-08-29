@@ -54,31 +54,51 @@ def compute_confidence(
     rule: ConfidenceRule = DEFAULT_RULE,
 ) -> CellConfidence:
     """Derive confidence from faithfulness + retrieval signal per documented rule."""
-    # 1. Fixed fallback always blocked (not an error — insufficient context)
-    if answer.strip().lower() == NOT_ENOUGH_INFO.lower():
-        return CellConfidence.BLOCKED
+    from app.observability.tracer import trace_span
 
-    # 2. Guardrail — also catches None top_score (no retrieval)
-    if top_score is None or top_score < rule.low_score_threshold:
-        return CellConfidence.BLOCKED
-
-    # 3. Faithfulness failure path
-    if faithfulness_passed is False:
-        # Use 0.5 cut for blocked vs low per spec: "downgrade to low or blocked"
-        if faithfulness_score is not None and faithfulness_score < 0.5:
+    with trace_span(
+        "generation.confidence",
+        {
+            "top_score": top_score,
+            "faithfulness_score": faithfulness_score,
+            "faithfulness_passed": faithfulness_passed,
+            "rule_version": rule.rule_version,
+        },
+    ) as span_meta:
+        # 1. Fixed fallback always blocked (not an error — insufficient context)
+        if answer.strip().lower() == NOT_ENOUGH_INFO.lower():
+            span_meta["confidence"] = CellConfidence.BLOCKED.value
             return CellConfidence.BLOCKED
-        return CellConfidence.LOW
 
-    # 4. Faithfulness passed
-    if faithfulness_passed is True and faithfulness_score is not None:
-        if faithfulness_score >= rule.faithfulness_high_cut and top_score >= 0.03:
-            return CellConfidence.HIGH
-        if faithfulness_score >= rule.faithfulness_threshold:
+        # 2. Guardrail — also catches None top_score (no retrieval)
+        if top_score is None or top_score < rule.low_score_threshold:
+            span_meta["confidence"] = CellConfidence.BLOCKED.value
+            return CellConfidence.BLOCKED
+
+        # 3. Faithfulness failure path
+        if faithfulness_passed is False:
+            # Use 0.5 cut for blocked vs low per spec: "downgrade to low or blocked"
+            if faithfulness_score is not None and faithfulness_score < 0.5:
+                span_meta["confidence"] = CellConfidence.BLOCKED.value
+                return CellConfidence.BLOCKED
+            span_meta["confidence"] = CellConfidence.LOW.value
+            return CellConfidence.LOW
+
+        # 4. Faithfulness passed
+        if faithfulness_passed is True and faithfulness_score is not None:
+            if faithfulness_score >= rule.faithfulness_high_cut and top_score >= 0.03:
+                span_meta["confidence"] = CellConfidence.HIGH.value
+                return CellConfidence.HIGH
+            if faithfulness_score >= rule.faithfulness_threshold:
+                span_meta["confidence"] = CellConfidence.MEDIUM.value
+                return CellConfidence.MEDIUM
+            span_meta["confidence"] = CellConfidence.LOW.value
+            return CellConfidence.LOW
+
+        # 5. Defensive: faithfulness not run or score missing
+        # If we got here we have a valid top_score and an answer that isn't fallback.
+        if top_score >= 0.03:
+            span_meta["confidence"] = CellConfidence.MEDIUM.value
             return CellConfidence.MEDIUM
+        span_meta["confidence"] = CellConfidence.LOW.value
         return CellConfidence.LOW
-
-    # 5. Defensive: faithfulness not run or score missing
-    # If we got here we have a valid top_score and an answer that isn't fallback.
-    if top_score >= 0.03:
-        return CellConfidence.MEDIUM
-    return CellConfidence.LOW

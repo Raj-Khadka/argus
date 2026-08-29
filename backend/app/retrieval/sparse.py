@@ -88,85 +88,96 @@ def bm25_search(
 
     Returns list of (Chunk, bm25_score) sorted descending by score.
     """
-    doc_id_str = str(document_id)
-    try:
-        UUID(doc_id_str)
-    except ValueError as e:
-        raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
+    from app.observability.tracer import trace_span
 
-    if not query.strip():
-        logger.warning("bm25_search: empty query for doc=%s", doc_id_str)
-        return []
+    with trace_span("retrieval.sparse_search", {"top_k": top_k, "query_preview": query[:80]}) as span_meta:
+        doc_id_str = str(document_id)
+        try:
+            UUID(doc_id_str)
+        except ValueError as e:
+            span_meta["error"] = str(e)
+            span_meta["returned"] = 0
+            span_meta["top_score"] = None
+            raise ValueError(f"Invalid document_id UUID: {doc_id_str}") from e
 
-    retriever, all_chunks = _load_bm25_and_chunks()
+        if not query.strip():
+            logger.warning("bm25_search: empty query for doc=%s", doc_id_str)
+            span_meta["returned"] = 0
+            span_meta["top_score"] = None
+            return []
 
-    # Tokenize query — bm25s.tokenize shows progress bar by default
-    query_tokens = bm25s.tokenize(
-        [query], stopwords=_STOPWORDS, show_progress=False
-    )
+        retriever, all_chunks = _load_bm25_and_chunks()
 
-    # Retrieve full ranking over all docs, then filter to document_id.
-    # We request k=len(all_chunks) so filtering never starves us when the
-    # target doc's chunks are globally low-ranked. For large corpora this
-    # is still cheap (N is number of chunks, not documents × chunks).
-    k_all = len(all_chunks)
-    # bm25s retrieve expects k <= num_docs; clamp
-    k_request = max(1, min(k_all, max(top_k, k_all)))
+        # Tokenize query — bm25s.tokenize shows progress bar by default
+        query_tokens = bm25s.tokenize(
+            [query], stopwords=_STOPWORDS, show_progress=False
+        )
 
-    results = retriever.retrieve(
-        query_tokens, k=k_request, show_progress=False
-    )
-    # results is a `Results` namedtuple with .documents (indices) and .scores
-    # When corpus not supplied, .documents are integer indices.
-    try:
-        doc_indices = results.documents[0].tolist()
-        scores = results.scores[0].tolist()
-    except Exception:
-        # Fallback: results may be tuple
-        doc_indices, scores = results[0].tolist(), results[1].tolist()
+        # Retrieve full ranking over all docs, then filter to document_id.
+        # We request k=len(all_chunks) so filtering never starves us when the
+        # target doc's chunks are globally low-ranked. For large corpora this
+        # is still cheap (N is number of chunks, not documents × chunks).
+        k_all = len(all_chunks)
+        # bm25s retrieve expects k <= num_docs; clamp
+        k_request = max(1, min(k_all, max(top_k, k_all)))
 
-    # Pair index → score, hydrate chunk, filter to document_id
-    scored: list[tuple[Chunk, float]] = []
-    for idx, score in zip(doc_indices, scores):
-        if idx < 0 or idx >= len(all_chunks):
-            continue
-        chunk = all_chunks[idx]
-        if str(chunk.document_id) != doc_id_str:
-            continue
-        scored.append((chunk, float(score)))
+        results = retriever.retrieve(
+            query_tokens, k=k_request, show_progress=False
+        )
+        # results is a `Results` namedtuple with .documents (indices) and .scores
+        # When corpus not supplied, .documents are integer indices.
+        try:
+            doc_indices = results.documents[0].tolist()
+            scores = results.scores[0].tolist()
+        except Exception:
+            # Fallback: results may be tuple
+            doc_indices, scores = results[0].tolist(), results[1].tolist()
 
-    # Already sorted descending by bm25 score because retrieve returns sorted
-    # But after filtering, resort to be safe
-    scored.sort(key=lambda x: x[1], reverse=True)
+        # Pair index → score, hydrate chunk, filter to document_id
+        scored: list[tuple[Chunk, float]] = []
+        for idx, score in zip(doc_indices, scores):
+            if idx < 0 or idx >= len(all_chunks):
+                continue
+            chunk = all_chunks[idx]
+            if str(chunk.document_id) != doc_id_str:
+                continue
+            scored.append((chunk, float(score)))
 
-    # Filter out zero-score hits if query has no vocab overlap? Keep them if
-    # we have fewer than top_k results — but they carry no signal. Keep
-    # only positive scores unless we would otherwise return empty for a
-    # document that has chunks (fallback).
-    positive = [p for p in scored if p[1] > 0]
-    if positive:
-        scored = positive
+        # Already sorted descending by bm25 score because retrieve returns sorted
+        # But after filtering, resort to be safe
+        scored.sort(key=lambda x: x[1], reverse=True)
 
-    # Truncate to top_k
-    scored = scored[:top_k]
+        # Filter out zero-score hits if query has no vocab overlap? Keep them if
+        # we have fewer than top_k results — but they carry no signal. Keep
+        # only positive scores unless we would otherwise return empty for a
+        # document that has chunks (fallback).
+        positive = [p for p in scored if p[1] > 0]
+        if positive:
+            scored = positive
 
-    logger.info(
-        "bm25_search doc=%s query=%r top_k=%d returned=%d ranking=%s",
-        doc_id_str,
-        query[:80],
-        top_k,
-        len(scored),
-        [(str(c.chunk_id)[:8], round(s, 4)) for c, s in scored],
-    )
+        # Truncate to top_k
+        scored = scored[:top_k]
 
-    # Also log full global ranking for inspection (first 5)
-    try:
-        global_preview = [
-            (int(doc_indices[i]), round(float(scores[i]), 4))
-            for i in range(min(5, len(doc_indices)))
-        ]
-        logger.info("bm25 global top5 (idx,score) %s", global_preview)
-    except Exception:
-        pass
+        logger.info(
+            "bm25_search doc=%s query=%r top_k=%d returned=%d ranking=%s",
+            doc_id_str,
+            query[:80],
+            top_k,
+            len(scored),
+            [(str(c.chunk_id)[:8], round(s, 4)) for c, s in scored],
+        )
 
-    return scored
+        # Also log full global ranking for inspection (first 5)
+        try:
+            global_preview = [
+                (int(doc_indices[i]), round(float(scores[i]), 4))
+                for i in range(min(5, len(doc_indices)))
+            ]
+            logger.info("bm25 global top5 (idx,score) %s", global_preview)
+        except Exception:
+            pass
+
+        span_meta["returned"] = len(scored)
+        span_meta["top_score"] = round(scored[0][1], 4) if scored else None
+
+        return scored

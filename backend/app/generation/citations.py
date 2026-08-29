@@ -29,54 +29,63 @@ def extract_citations(answer: str, chunks: list[Chunk]) -> list[Citation]:
         list[Citation] per Cell schema (phase 0): chunk_id, page_number, snippet.
         Snippet is truncated to CITATION_SNIPPET_LEN chars (300) per approved design.
     """
-    if not answer or not chunks:
-        return []
+    from app.observability.tracer import trace_span
 
-    # Extract all numeric markers in order of appearance
-    raw_indices: list[int] = [int(m.group(1)) for m in _CITATION_RE.finditer(answer)]
+    with trace_span("generation.citations", {"chunks": len(chunks), "answer_chars": len(answer) if answer else 0}) as span_meta:
+        if not answer or not chunks:
+            span_meta["markers_found"] = 0
+            span_meta["citations_mapped"] = 0
+            return []
 
-    if not raw_indices:
-        if answer.strip().lower() != "not enough information":
-            logger.warning(
-                "extract_citations: no citation markers found in answer=%r (chunks=%d)",
-                answer[:200],
-                len(chunks),
+        # Extract all numeric markers in order of appearance
+        raw_indices: list[int] = [int(m.group(1)) for m in _CITATION_RE.finditer(answer)]
+
+        if not raw_indices:
+            if answer.strip().lower() != "not enough information":
+                logger.warning(
+                    "extract_citations: no citation markers found in answer=%r (chunks=%d)",
+                    answer[:200],
+                    len(chunks),
+                )
+            span_meta["markers_found"] = 0
+            span_meta["citations_mapped"] = 0
+            return []
+
+        seen: set = set()
+        citations: list[Citation] = []
+
+        for n in raw_indices:
+            if n < 1 or n > len(chunks):
+                logger.warning(
+                    "extract_citations: out-of-range marker [%d] (valid 1..%d) — dropping",
+                    n,
+                    len(chunks),
+                )
+                continue
+            chunk = chunks[n - 1]
+            cid = chunk.chunk_id
+            if cid in seen:
+                continue
+            seen.add(cid)
+            snippet = chunk.text[:CITATION_SNIPPET_LEN] if len(chunk.text) > CITATION_SNIPPET_LEN else chunk.text
+            citations.append(
+                Citation(
+                    chunk_id=cid,
+                    page_number=chunk.page_number,
+                    section_type=chunk.section_type,
+                    snippet=snippet,
+                )
             )
-        return []
 
-    seen: set = set()
-    citations: list[Citation] = []
-
-    for n in raw_indices:
-        if n < 1 or n > len(chunks):
-            logger.warning(
-                "extract_citations: out-of-range marker [%d] (valid 1..%d) — dropping",
-                n,
-                len(chunks),
-            )
-            continue
-        chunk = chunks[n - 1]
-        cid = chunk.chunk_id
-        if cid in seen:
-            continue
-        seen.add(cid)
-        snippet = chunk.text[:CITATION_SNIPPET_LEN] if len(chunk.text) > CITATION_SNIPPET_LEN else chunk.text
-        citations.append(
-            Citation(
-                chunk_id=cid,
-                page_number=chunk.page_number,
-                section_type=chunk.section_type,
-                snippet=snippet,
-            )
+        logger.info(
+            "extract_citations markers=%s -> %d citations (chunks=%d)",
+            raw_indices,
+            len(citations),
+            len(chunks),
         )
-
-    logger.info(
-        "extract_citations markers=%s -> %d citations (chunks=%d)",
-        raw_indices,
-        len(citations),
-        len(chunks),
-    )
-    return citations
+        span_meta["markers_found"] = len(raw_indices)
+        span_meta["citations_mapped"] = len(citations)
+        return citations
 
 
 def citation_coverage(answer: str, citations: list[Citation]) -> bool:

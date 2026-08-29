@@ -7,6 +7,12 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+# Phase 8 tracing (lightweight, non-invasive — does not change return semantics)
+_TTFT_NOTE = (
+    "non-streaming Groq client — total latency reported, TTFT not separable "
+    "without streaming (see backend/app/observability/README.md)"
+)
+
 # Groq client is created per-call (lightweight). No global hardcoded model string —
 # model comes from app.config via get_settings().groq_model (see config.py:73).
 
@@ -58,63 +64,95 @@ def call_groq(
     backoff = initial_backoff_s
     last_exc: Exception | None = None
 
-    for attempt in range(1, max_retries + 1):
-        try:
-            logger.info(
-                "call_groq attempt=%d/%d model=%s temp=%s max_tokens=%d prompt_chars=%d",
-                attempt,
-                max_retries,
-                model,
-                temperature,
-                max_tokens,
-                len(system_prompt) + len(user_prompt),
-            )
-            start = time.monotonic()
-            resp = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
-            latency = time.monotonic() - start
-            text = (resp.choices[0].message.content or "").strip()
-            # Token usage if available
-            usage = getattr(resp, "usage", None)
-            if usage:
-                logger.info(
-                    "call_groq done model=%s latency=%.2fs prompt_tokens=%s completion_tokens=%s total=%s",
-                    model,
-                    latency,
-                    getattr(usage, "prompt_tokens", "?"),
-                    getattr(usage, "completion_tokens", "?"),
-                    getattr(usage, "total_tokens", "?"),
-                )
-            else:
-                logger.info("call_groq done model=%s latency=%.2fs chars=%d", model, latency, len(text))
-            logger.debug("call_groq response preview: %r", text[:400])
-            return text
+    # Phase 8: wrap entire call (including retries/backoff) in a trace span.
+    # Metadata includes model, token usage (when available), latency, TTFT note.
+    from app.observability.tracer import trace_span
 
-        except Exception as e:
-            last_exc = e
-            if _is_retryable(e) and attempt < max_retries:
-                logger.warning(
-                    "call_groq retry %d/%d after error (%s): %s — backing off %.1fs",
+    with trace_span(
+        "generation.llm",
+        metadata={
+            "model": model,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "prompt_chars": len(system_prompt) + len(user_prompt),
+            "ttft_ms": None,
+            "ttft_note": _TTFT_NOTE,
+            "attempts": max_retries,
+        },
+    ) as span_meta:
+        for attempt in range(1, max_retries + 1):
+            try:
+                logger.info(
+                    "call_groq attempt=%d/%d model=%s temp=%s max_tokens=%d prompt_chars=%d",
                     attempt,
                     max_retries,
-                    type(e).__name__,
-                    e,
-                    backoff,
+                    model,
+                    temperature,
+                    max_tokens,
+                    len(system_prompt) + len(user_prompt),
                 )
-                time.sleep(backoff)
-                backoff *= 2
-                continue
-            logger.error("call_groq failed on attempt %d: %s", attempt, e, exc_info=True)
-            break
+                span_meta["attempt"] = attempt
+                start = time.monotonic()
+                resp = client.chat.completions.create(
+                    model=model,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                latency = time.monotonic() - start
+                text = (resp.choices[0].message.content or "").strip()
+                # Token usage if available — capture into trace (Req 2: every generation call)
+                usage = getattr(resp, "usage", None)
+                if usage:
+                    prompt_tokens = getattr(usage, "prompt_tokens", None)
+                    completion_tokens = getattr(usage, "completion_tokens", None)
+                    total_tokens = getattr(usage, "total_tokens", None)
+                    span_meta["prompt_tokens"] = prompt_tokens
+                    span_meta["completion_tokens"] = completion_tokens
+                    span_meta["total_tokens"] = total_tokens
+                    span_meta["latency_ms"] = round(latency * 1000, 2)
+                    logger.info(
+                        "call_groq done model=%s latency=%.2fs prompt_tokens=%s completion_tokens=%s total=%s",
+                        model,
+                        latency,
+                        prompt_tokens if prompt_tokens is not None else "?",
+                        completion_tokens if completion_tokens is not None else "?",
+                        total_tokens if total_tokens is not None else "?",
+                    )
+                else:
+                    span_meta["prompt_tokens"] = None
+                    span_meta["completion_tokens"] = None
+                    span_meta["total_tokens"] = None
+                    span_meta["latency_ms"] = round(latency * 1000, 2)
+                    logger.info("call_groq done model=%s latency=%.2fs chars=%d", model, latency, len(text))
+                logger.debug("call_groq response preview: %r", text[:400])
+                span_meta["status"] = "ok"
+                span_meta["chars"] = len(text)
+                return text
 
-    raise RuntimeError(f"Groq call failed after {max_retries} attempts: {last_exc}") from last_exc
+            except Exception as e:
+                last_exc = e
+                span_meta["last_error"] = f"{type(e).__name__}: {e}"[:500]
+                if _is_retryable(e) and attempt < max_retries:
+                    logger.warning(
+                        "call_groq retry %d/%d after error (%s): %s — backing off %.1fs",
+                        attempt,
+                        max_retries,
+                        type(e).__name__,
+                        e,
+                        backoff,
+                    )
+                    time.sleep(backoff)
+                    backoff *= 2
+                    continue
+                logger.error("call_groq failed on attempt %d: %s", attempt, e, exc_info=True)
+                span_meta["status"] = "error"
+                break
+
+        raise RuntimeError(f"Groq call failed after {max_retries} attempts: {last_exc}") from last_exc
 
 
 def _is_retryable(exc: Exception) -> bool:

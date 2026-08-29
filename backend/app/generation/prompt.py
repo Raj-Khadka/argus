@@ -55,31 +55,39 @@ def build_prompt(question: str, chunks: list[Chunk]) -> tuple[str, str]:
         (system_prompt, user_prompt) — split for Groq chat `messages` param.
         System contains the fixed rules; user contains CONTEXT + QUESTION.
     """
-    # Truncate to top-5 per requirement; preserve retrieval order (already reranked/RRF)
-    top = chunks[:5]
+    from app.observability.tracer import trace_span
 
-    system = SYSTEM_INSTRUCTION
+    with trace_span("generation.build_prompt", {"chunk_count": len(chunks), "query_preview": question[:60]}) as span_meta:
+        # Truncate to top-5 per requirement; preserve retrieval order (already reranked/RRF)
+        top = chunks[:5]
+        span_meta["top_used"] = len(top)
 
-    if not top:
-        # Edge: no chunks but caller should have guardrailed before calling LLM.
-        # Still produce a prompt that forces the fallback string.
+        system = SYSTEM_INSTRUCTION
+
+        if not top:
+            # Edge: no chunks but caller should have guardrailed before calling LLM.
+            # Still produce a prompt that forces the fallback string.
+            user = (
+                f"{CONTEXT_HEADER}\n"
+                "(no context provided — retrieval returned no chunks)\n\n"
+                f"{QUESTION_HEADER} {question.strip()}\n\n"
+                f"{ANSWER_HEADER}"
+            )
+            span_meta["prompt_chars"] = len(system) + len(user)
+            span_meta["has_context"] = False
+            return system, user
+
+        context_blocks = "\n\n".join(_format_chunk(c, i + 1) for i, c in enumerate(top))
+
         user = (
             f"{CONTEXT_HEADER}\n"
-            "(no context provided — retrieval returned no chunks)\n\n"
+            f"{context_blocks}\n\n"
             f"{QUESTION_HEADER} {question.strip()}\n\n"
             f"{ANSWER_HEADER}"
         )
+        span_meta["prompt_chars"] = len(system) + len(user)
+        span_meta["has_context"] = True
         return system, user
-
-    context_blocks = "\n\n".join(_format_chunk(c, i + 1) for i, c in enumerate(top))
-
-    user = (
-        f"{CONTEXT_HEADER}\n"
-        f"{context_blocks}\n\n"
-        f"{QUESTION_HEADER} {question.strip()}\n\n"
-        f"{ANSWER_HEADER}"
-    )
-    return system, user
 
 
 def build_prompt_single_string(question: str, chunks: list[Chunk]) -> str:

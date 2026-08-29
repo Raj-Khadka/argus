@@ -30,17 +30,25 @@ class RRFPassthroughReranker:
     def rerank(
         self, query: str, candidates: list[Chunk], top_n: int = 5
     ) -> list[Chunk]:
-        if top_n <= 0:
-            return []
-        result = candidates[:top_n]
-        logger.info(
-            "RRFPassthroughReranker query=%r top_n=%d input=%d returned=%d (no-op)",
-            query[:60],
-            top_n,
-            len(candidates),
-            len(result),
-        )
-        return result
+        from app.observability.tracer import trace_span
+
+        with trace_span(
+            "retrieval.rerank",
+            {"mode": "passthrough", "top_n": top_n, "input_n": len(candidates), "query_preview": query[:60]},
+        ) as span_meta:
+            if top_n <= 0:
+                span_meta["returned"] = 0
+                return []
+            result = candidates[:top_n]
+            logger.info(
+                "RRFPassthroughReranker query=%r top_n=%d input=%d returned=%d (no-op)",
+                query[:60],
+                top_n,
+                len(candidates),
+                len(result),
+            )
+            span_meta["returned"] = len(result)
+            return result
 
 
 class LocalCrossEncoderReranker:
@@ -58,9 +66,15 @@ class LocalCrossEncoderReranker:
     def rerank(
         self, query: str, candidates: list[Chunk], top_n: int = 5
     ) -> list[Chunk]:  # pragma: no cover - never reached
-        raise NotImplementedError(
-            "BGE-reranker-v2-m3 not yet wired — pending tokenizer fix"
-        )
+        from app.observability.tracer import trace_span
+
+        with trace_span(
+            "retrieval.rerank",
+            {"mode": "local_cross_encoder", "top_n": top_n, "input_n": len(candidates)},
+        ) as span_meta:
+            raise NotImplementedError(
+                "BGE-reranker-v2-m3 not yet wired — pending tokenizer fix"
+            )
 
 
 def get_reranker() -> Reranker:

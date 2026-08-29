@@ -28,6 +28,11 @@ app.add_middleware(
     allow_headers=["Content-Type"],  # JSON + multipart (boundary is part of Content-Type value)
 )
 
+# Phase 8 — request-id middleware for trace correlation (non-invasive, no logic change)
+from app.observability.middleware import RequestIdMiddleware
+
+app.add_middleware(RequestIdMiddleware)
+
 # Phase 4 — query orchestration router
 from app.api.query import router as query_router
 

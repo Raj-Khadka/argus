@@ -114,6 +114,8 @@ def query_document(
          API stays 200 for per-part infra errors — 4xx is only for request validation
          before calling this function.)
     """
+    from app.observability.tracer import set_cell_id, trace_span
+
     doc_id_str = str(document_id)
     try:
         doc_uuid = UUID(doc_id_str)
@@ -123,47 +125,75 @@ def query_document(
     question_id = uuid4()
     cell_id = uuid4()
 
-    # 1. Split (never raises; falls back to [original])
-    from app.orchestration.splitter import split_question
+    # Set cell_id in contextvar for all downstream spans of this query
+    token = set_cell_id(str(cell_id))
+    try:
+        with trace_span(
+            "orchestration.query_document",
+            {"document_id": doc_id_str[:8], "query_preview": question[:60], "skip_faithfulness": skip_faithfulness},
+        ) as span_meta:
+            span_meta["cell_id"] = str(cell_id)
+            span_meta["question_id"] = str(question_id)
 
-    sub_questions = split_question(question)
-    logger.info(
-        "query_document split doc=%s question=%r -> %d sub-questions %r",
-        doc_id_str[:8],
-        question[:80],
-        len(sub_questions),
-        [q[:60] for q in sub_questions],
-    )
+            # 1. Split (never raises; falls back to [original])
+            from app.orchestration.splitter import split_question
 
-    # 2. Resolve each part sequentially
-    parts: list[CellPart] = []
-    for idx, sub_q in enumerate(sub_questions, start=1):
-        logger.info("query_document part %d/%d doc=%s sub_q=%r", idx, len(sub_questions), doc_id_str[:8], sub_q[:80])
-        part = _generate_single_with_retry(
-            doc_uuid=doc_uuid,
-            sub_question=sub_q,
-            skip_faithfulness=skip_faithfulness,
-        )
-        parts.append(part)
+            sub_questions = split_question(question)
+            span_meta["sub_questions"] = len(sub_questions)
+            span_meta["sub_questions_preview"] = [q[:60] for q in sub_questions]
+            logger.info(
+                "query_document split doc=%s question=%r -> %d sub-questions %r",
+                doc_id_str[:8],
+                question[:80],
+                len(sub_questions),
+                [q[:60] for q in sub_questions],
+            )
 
-    # 3. Derive cell status
-    status = derive_cell_status(parts)
-    logger.info(
-        "query_document done doc=%s question=%r parts=%d status=%s confidences=%r",
-        doc_id_str[:8],
-        question[:60],
-        len(parts),
-        status.value,
-        [p.confidence.value for p in parts],
-    )
+            # 2. Resolve each part sequentially
+            parts: list[CellPart] = []
+            for idx, sub_q in enumerate(sub_questions, start=1):
+                logger.info("query_document part %d/%d doc=%s sub_q=%r", idx, len(sub_questions), doc_id_str[:8], sub_q[:80])
+                with trace_span("orchestration.part", {"part": idx, "sub_question": sub_q[:80]}) as part_meta:
+                    part = _generate_single_with_retry(
+                        doc_uuid=doc_uuid,
+                        sub_question=sub_q,
+                        skip_faithfulness=skip_faithfulness,
+                    )
+                    parts.append(part)
+                    part_meta["confidence"] = part.confidence.value
+                    part_meta["faithfulness_score"] = part.faithfulness_score
+                    part_meta["citation_count"] = len(part.citations)
 
-    return Cell(
-        cell_id=cell_id,
-        document_id=doc_uuid,
-        question_id=question_id,
-        status=status,
-        parts=parts,
-    )
+            # 3. Derive cell status
+            status = derive_cell_status(parts)
+            logger.info(
+                "query_document done doc=%s question=%r parts=%d status=%s confidences=%r",
+                doc_id_str[:8],
+                question[:60],
+                len(parts),
+                status.value,
+                [p.confidence.value for p in parts],
+            )
+
+            span_meta["parts"] = len(parts)
+            span_meta["status"] = status.value
+            span_meta["confidences"] = [p.confidence.value for p in parts]
+            span_meta["citation_counts"] = [len(p.citations) for p in parts]
+
+            return Cell(
+                cell_id=cell_id,
+                document_id=doc_uuid,
+                question_id=question_id,
+                status=status,
+                parts=parts,
+            )
+    finally:
+        try:
+            from app.observability.tracer import _cell_id_ctx
+
+            _cell_id_ctx.reset(token)
+        except Exception:
+            set_cell_id(None)
 
 
 def _generate_single_with_retry(

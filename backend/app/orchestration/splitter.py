@@ -58,46 +58,61 @@ def split_question(question: str) -> list[str]:
         Groq free-tier burst). Latency ≈ one extra Groq call when splitting
         succeeds.
     """
-    original = question.strip()
-    if not original:
-        return [original]
+    from app.observability.tracer import trace_span
 
-    # Short-circuit heuristic: if no candidate split signal, avoid LLM call.
-    # This saves a Groq call for the common single-part case and reduces
-    # 429 pressure. The LLM is still the authority — we only skip it when
-    # the question is clearly single-part.
-    # Signal: contains ' and ' / ';' / ' also ' / ' as well as ' / '?' count >1
-    # But even with signal we still call LLM; without signal we can still
-    # return single-part without call. This is an optimisation, not a rule.
-    if not _looks_multi_part(original):
-        logger.info("split_question: heuristic single-part — skipping LLM split question=%r", original[:80])
-        return [original]
+    with trace_span("orchestration.split_question", {"query_preview": question[:80]}) as span_meta:
+        original = question.strip()
+        if not original:
+            span_meta["sub_questions"] = 1
+            span_meta["mode"] = "empty"
+            return [original]
 
-    try:
-        sub_questions = _llm_split(original)
-        validated = _validate_and_normalize(sub_questions, original)
-        if validated is None:
+        # Short-circuit heuristic: if no candidate split signal, avoid LLM call.
+        # This saves a Groq call for the common single-part case and reduces
+        # 429 pressure. The LLM is still the authority — we only skip it when
+        # the question is clearly single-part.
+        # Signal: contains ' and ' / ';' / ' also ' / ' as well as ' / '?' count >1
+        # But even with signal we still call LLM; without signal we can still
+        # return single-part without call. This is an optimisation, not a rule.
+        if not _looks_multi_part(original):
+            logger.info("split_question: heuristic single-part — skipping LLM split question=%r", original[:80])
+            span_meta["sub_questions"] = 1
+            span_meta["mode"] = "heuristic_single"
+            return [original]
+
+        try:
+            sub_questions = _llm_split(original)
+            validated = _validate_and_normalize(sub_questions, original)
+            if validated is None:
+                logger.warning(
+                    "split_question: validation failed for LLM output %r — fallback to single-part question=%r",
+                    sub_questions,
+                    original[:80],
+                )
+                span_meta["sub_questions"] = 1
+                span_meta["mode"] = "validation_fallback"
+                return [original]
+            logger.info(
+                "split_question: LLM split %r -> %d parts %r",
+                original[:80],
+                len(validated),
+                [q[:60] for q in validated],
+            )
+            span_meta["sub_questions"] = len(validated)
+            span_meta["mode"] = "llm_split"
+            span_meta["parts_preview"] = [q[:60] for q in validated]
+            return validated
+        except Exception as e:
             logger.warning(
-                "split_question: validation failed for LLM output %r — fallback to single-part question=%r",
-                sub_questions,
+                "split_question: LLM split failed (%s: %s) — fallback to single-part question=%r",
+                type(e).__name__,
+                e,
                 original[:80],
             )
+            span_meta["sub_questions"] = 1
+            span_meta["mode"] = "error_fallback"
+            span_meta["error"] = f"{type(e).__name__}: {e}"[:300]
             return [original]
-        logger.info(
-            "split_question: LLM split %r -> %d parts %r",
-            original[:80],
-            len(validated),
-            [q[:60] for q in validated],
-        )
-        return validated
-    except Exception as e:
-        logger.warning(
-            "split_question: LLM split failed (%s: %s) — fallback to single-part question=%r",
-            type(e).__name__,
-            e,
-            original[:80],
-        )
-        return [original]
 
 
 def _looks_multi_part(question: str) -> bool:

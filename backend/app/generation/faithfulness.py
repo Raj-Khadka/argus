@@ -120,96 +120,122 @@ def check_faithfulness(
         - On judge parse failure or LLM error, returns passed=False score=0.0
           and logs the failure. Caller should treat as faithfulness fail.
     """
-    # Fixed fallback is always faithful (no claims to hallucinate)
-    if answer.strip().lower() == NOT_ENOUGH_INFO.lower():
-        return FaithfulnessResult(
-            faithfulness_score=1.0,
-            passed=True,
-            reason="Answer is the fixed 'not enough information' fallback — no claims to verify.",
-            raw_judge_output="",
-        )
+    from app.observability.tracer import trace_span
 
-    if not chunks:
-        # No context to verify against — cannot be faithful unless fallback
-        logger.warning("check_faithfulness: no chunks provided, answer=%r", answer[:200])
-        return FaithfulnessResult(
-            faithfulness_score=0.0,
-            passed=False,
-            reason="No context chunks provided for verification.",
-            raw_judge_output="",
-        )
-
-    if not answer.strip():
-        return FaithfulnessResult(
-            faithfulness_score=0.0,
-            passed=False,
-            reason="Empty answer.",
-            raw_judge_output="",
-        )
-
-    context_block = _format_context_for_judge(chunks)
-    user_prompt = JUDGE_USER_TEMPLATE.format(context_block=context_block, answer=answer)
-
-    try:
-        from app.generation.llm import call_groq, _is_retryable as _check_retryable
-
-        raw = call_groq(JUDGE_SYSTEM, user_prompt)
-        score, passed, reason = _parse_judge_json(raw)
-
-        # Enforce threshold: even if judge says passed=True but score is below
-        # threshold, force fail (so threshold is the single knob for tuning).
-        if score < threshold:
-            passed = False
-            if not reason:
-                reason = f"Score {score:.2f} below threshold {threshold:.2f}"
-
-        result = FaithfulnessResult(
-            faithfulness_score=score,
-            passed=passed,
-            reason=reason,
-            raw_judge_output=raw,
-        )
-
-        if not passed:
-            _log_failure(answer, chunks, result)
-
-        logger.info(
-            "faithfulness check score=%.2f passed=%s reason=%r answer_preview=%r",
-            score,
-            passed,
-            reason,
-            answer[:120],
-        )
-        return result
-
-    except Exception as e:
-        # Phase 4 fix: propagate retryable Groq errors (429/5xx) so the
-        # orchestration layer can retry and/or surface status ERROR, rather
-        # than silently downgrading to low/blocked faithfulness.
-        _is_retryable_flag = False
-        try:
-            _is_retryable_flag = _check_retryable(e)
-            if not _is_retryable_flag and e.__cause__ is not None:
-                try:
-                    _is_retryable_flag = _check_retryable(e.__cause__)  # type: ignore[arg-type]
-                except Exception:
-                    pass
-        except Exception:
-            pass
-        if _is_retryable_flag:
-            logger.error(
-                "faithfulness judge failed with retryable error (429/5xx), propagating: %s", e, exc_info=True
+    with trace_span(
+        "generation.faithfulness",
+        {"threshold": threshold, "answer_chars": len(answer) if answer else 0, "chunk_count": len(chunks)},
+    ) as span_meta:
+        # Fixed fallback is always faithful (no claims to hallucinate)
+        if answer.strip().lower() == NOT_ENOUGH_INFO.lower():
+            span_meta["faithfulness_score"] = 1.0
+            span_meta["passed"] = True
+            span_meta["reason"] = "fallback"
+            return FaithfulnessResult(
+                faithfulness_score=1.0,
+                passed=True,
+                reason="Answer is the fixed 'not enough information' fallback — no claims to verify.",
+                raw_judge_output="",
             )
-            raise
-        logger.error("faithfulness judge failed: %s", e, exc_info=True)
-        result = FaithfulnessResult(
-            faithfulness_score=0.0,
-            passed=False,
-            reason=f"Judge error: {type(e).__name__}: {e}",
-            raw_judge_output=str(e)[:500],
-        )
-        _log_failure(answer, chunks, result)
-        return result
+
+        if not chunks:
+            # No context to verify against — cannot be faithful unless fallback
+            logger.warning("check_faithfulness: no chunks provided, answer=%r", answer[:200])
+            span_meta["faithfulness_score"] = 0.0
+            span_meta["passed"] = False
+            span_meta["reason"] = "no_chunks"
+            return FaithfulnessResult(
+                faithfulness_score=0.0,
+                passed=False,
+                reason="No context chunks provided for verification.",
+                raw_judge_output="",
+            )
+
+        if not answer.strip():
+            span_meta["faithfulness_score"] = 0.0
+            span_meta["passed"] = False
+            span_meta["reason"] = "empty_answer"
+            return FaithfulnessResult(
+                faithfulness_score=0.0,
+                passed=False,
+                reason="Empty answer.",
+                raw_judge_output="",
+            )
+
+        context_block = _format_context_for_judge(chunks)
+        user_prompt = JUDGE_USER_TEMPLATE.format(context_block=context_block, answer=answer)
+
+        try:
+            from app.generation.llm import call_groq, _is_retryable as _check_retryable
+
+            raw = call_groq(JUDGE_SYSTEM, user_prompt)
+            score, passed, reason = _parse_judge_json(raw)
+
+            # Enforce threshold: even if judge says passed=True but score is below
+            # threshold, force fail (so threshold is the single knob for tuning).
+            if score < threshold:
+                passed = False
+                if not reason:
+                    reason = f"Score {score:.2f} below threshold {threshold:.2f}"
+
+            result = FaithfulnessResult(
+                faithfulness_score=score,
+                passed=passed,
+                reason=reason,
+                raw_judge_output=raw,
+            )
+
+            if not passed:
+                _log_failure(answer, chunks, result)
+
+            logger.info(
+                "faithfulness check score=%.2f passed=%s reason=%r answer_preview=%r",
+                score,
+                passed,
+                reason,
+                answer[:120],
+            )
+            span_meta["faithfulness_score"] = score
+            span_meta["passed"] = passed
+            span_meta["reason"] = reason[:200]
+            return result
+
+        except Exception as e:
+            # Phase 4 fix: propagate retryable Groq errors (429/5xx) so the
+            # orchestration layer can retry and/or surface status ERROR, rather
+            # than silently downgrading to low/blocked faithfulness.
+            _is_retryable_flag = False
+            try:
+                _is_retryable_flag = _check_retryable(e)
+                if not _is_retryable_flag and e.__cause__ is not None:
+                    try:
+                        _is_retryable_flag = _check_retryable(e.__cause__)  # type: ignore[arg-type]
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            if _is_retryable_flag:
+                logger.error(
+                    "faithfulness judge failed with retryable error (429/5xx), propagating: %s", e, exc_info=True
+                )
+                span_meta["faithfulness_score"] = 0.0
+                span_meta["passed"] = False
+                span_meta["reason"] = f"retryable: {type(e).__name__}"
+                span_meta["error"] = str(e)[:300]
+                raise
+            logger.error("faithfulness judge failed: %s", e, exc_info=True)
+            span_meta["faithfulness_score"] = 0.0
+            span_meta["passed"] = False
+            span_meta["reason"] = f"judge_error: {type(e).__name__}"
+            span_meta["error"] = str(e)[:300]
+            result = FaithfulnessResult(
+                faithfulness_score=0.0,
+                passed=False,
+                reason=f"Judge error: {type(e).__name__}: {e}",
+                raw_judge_output=str(e)[:500],
+            )
+            _log_failure(answer, chunks, result)
+            return result
 
 
 def _log_failure(answer: str, chunks: list[Chunk], result: FaithfulnessResult) -> None:
