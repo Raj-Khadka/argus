@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Plus,
   Trash2,
@@ -9,11 +9,14 @@ import {
   ShieldX,
   Ban,
   AlertTriangle,
-  Sparkles,
+  FilePlus,
+  LayoutGrid,
 } from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
-import { UploadScreen } from "./UploadScreen";
+import { Tooltip } from "./Tooltip";
+import { validatePdfFiles, type ValidationError } from "@/lib/validators";
+import { ingestPdf, type IngestResponse } from "@/lib/api";
 import type { UploadedDoc } from "@/types/models";
 
 const QUICK_CHIPS: { label: string; question: string }[] = [
@@ -23,6 +26,13 @@ const QUICK_CHIPS: { label: string; question: string }[] = [
   { label: "Risk Factors", question: "What are the primary risk factors disclosed?" },
 ];
 
+const CHIP_PALETTE: Record<string, string> = {
+  "Consolidated Revenue": "bg-blue-50 text-blue-700 ring-blue-200 border-blue-200 hover:bg-blue-100",
+  CAR: "bg-violet-50 text-violet-700 ring-violet-200 border-violet-200 hover:bg-violet-100",
+  "Net Profit": "bg-amber-50 text-amber-800 ring-amber-200 border-amber-200 hover:bg-amber-100",
+  "Risk Factors": "bg-teal-50 text-teal-700 ring-teal-200 border-teal-200 hover:bg-teal-100",
+};
+
 const SAMPLE_DOC: UploadedDoc = {
   id: "43d3fb32-3396-4ccb-8669-2af26de4a257",
   filename: "HDFC Q1 FY2027 (sample)",
@@ -31,17 +41,48 @@ const SAMPLE_DOC: UploadedDoc = {
   chunk_count: 4,
 };
 
+const PROJECT_NAME_KEY = "argus:projectName";
+
 export function GridWorkspace() {
   const { rows, cols, getCell, addColumn, appendRows, removeColumn, clearGrid } = useArgusGrid();
   const [questionDraft, setQuestionDraft] = useState("");
   const [sampleAdded, setSampleAdded] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [projectHydrated, setProjectHydrated] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadErrors, setUploadErrors] = useState<ValidationError[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Hydrate project name from localStorage (Phase 2)
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(PROJECT_NAME_KEY);
+      if (stored !== null) {
+        setProjectName(stored.slice(0, 100));
+      }
+    } catch {
+      // localStorage unavailable (private browsing) — fail silently to session-only
+    }
+    setProjectHydrated(true);
+  }, []);
+
+  const persistProjectName = (value: string) => {
+    const trimmed = value.trim().slice(0, 100);
+    setProjectName(trimmed);
+    try {
+      if (trimmed) {
+        localStorage.setItem(PROJECT_NAME_KEY, trimmed);
+      } else {
+        localStorage.removeItem(PROJECT_NAME_KEY);
+      }
+    } catch {
+      // silent
+    }
+  };
 
   const handleAddColumn = () => {
     const q = questionDraft.trim();
     if (!q) return;
-    if (rows.length === 0) {
-      // still add column header; no fan-out needed, but give feedback
-    }
     addColumn(q, rows);
     setQuestionDraft("");
   };
@@ -52,9 +93,50 @@ export function GridWorkspace() {
     setSampleAdded(true);
   };
 
+  const handleFiles = async (files: FileList | File[]) => {
+    const arr = Array.from(files);
+    const { valid, errors } = validatePdfFiles(arr);
+    setUploadErrors(errors);
+    if (valid.length === 0) return;
+    setIsUploading(true);
+    try {
+      const settled = await Promise.allSettled(
+        valid.map(async (file) => {
+          try {
+            const res: IngestResponse = await ingestPdf(file);
+            if (res.status === "error") {
+              throw new Error(res.error_message ?? "Ingestion failed");
+            }
+            const doc: UploadedDoc = {
+              id: res.id,
+              filename: res.filename,
+              status: "ready",
+              file_size_bytes: res.file_size_bytes ?? file.size,
+              total_pages: res.total_pages ?? null,
+              chunk_count: res.chunk_count ?? null,
+            };
+            return doc;
+          } catch (e: unknown) {
+            const msg = e instanceof Error ? e.message : "Upload failed";
+            setUploadErrors((prev) => [...prev, { fileName: file.name, message: msg }]);
+            return null;
+          }
+        })
+      );
+      const goodDocs: UploadedDoc[] = settled
+        .map((s) => (s.status === "fulfilled" ? s.value : null))
+        .filter((d): d is UploadedDoc => d !== null);
+      if (goodDocs.length > 0) {
+        appendRows(goodDocs, cols);
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
-      <header className="mb-6 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-4 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-baseline gap-3">
             <h1 className="text-[23px] font-semibold tracking-tight text-zinc-900">Argus</h1>
@@ -80,103 +162,164 @@ export function GridWorkspace() {
         </div>
       </header>
 
-      {/* Upload + sample — left rail fixed width, right grid fills and constrains scroll internally (min-w-0 critical) */}
-      <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <UploadScreen currentCols={cols} onAppendRows={appendRows} />
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-zinc-900">
-              <Sparkles className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
-              Sample doc
-            </div>
-            <p className="mt-1 text-[12px] leading-4 text-zinc-500">
-              Reuses the already ingested <span className="font-mono text-zinc-600">{SAMPLE_DOC.id.slice(0, 8)}…</span> filing.
-            </p>
+      {/* Project name row + header actions — matches reference image second row */}
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <LayoutGrid className="h-4 w-4 shrink-0 text-[#4f46e5]" aria-hidden />
+          <input
+            value={projectName}
+            onChange={(e) => {
+              // live edit, cap 100 chars, don't persist yet (persist on blur/Enter)
+              const v = e.target.value.slice(0, 100);
+              setProjectName(v);
+            }}
+            onBlur={(e) => persistProjectName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLInputElement).blur();
+              }
+              if (e.key === "Escape") {
+                // revert to stored value
+                try {
+                  const stored = localStorage.getItem(PROJECT_NAME_KEY) ?? "";
+                  setProjectName(stored.slice(0, 100));
+                } catch {
+                  setProjectName("");
+                }
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            placeholder="Name your Project"
+            aria-label="Project name"
+            className={`w-full max-w-[320px] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] font-medium placeholder:text-zinc-400 focus:border-zinc-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 ${
+              projectHydrated && projectName ? "text-zinc-900" : "text-zinc-900 placeholder:text-zinc-400"
+            }`}
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Tooltip content="Reuses the already ingested 43d3fb32... filing.">
             <button
               onClick={handleAddSample}
               disabled={rows.some((r) => r.id === SAMPLE_DOC.id)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-400"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              Add sample doc
+            </button>
+          </Tooltip>
+          <Tooltip content="PDF only · 25 MB max · single or multi-file">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-100"
+            >
+              <FilePlus className="h-3.5 w-3.5" aria-hidden />
+              {isUploading ? "Uploading…" : "Add Documents"}
+            </button>
+          </Tooltip>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files) handleFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      </div>
+
+      {uploadErrors.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+          <ul className="list-disc pl-4 text-[12px] leading-5 text-amber-800">
+            {uploadErrors.map((err) => (
+              <li key={err.fileName}>
+                <span className="font-medium">{err.fileName}</span>: {err.message}
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => setUploadErrors([])}
+            className="mt-2 text-[11px] font-medium text-amber-800 underline hover:text-amber-900"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Single-column layout — left Upload card removed per Phase 1 */}
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+          <label className="block text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Add a question as a new column</label>
+          <div className="mt-3 flex gap-2">
+            <input
+              value={questionDraft}
+              onChange={(e) => setQuestionDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleAddColumn();
+                }
+              }}
+              placeholder="e.g. What was consolidated revenue growth YoY?"
+              className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-[13px] text-zinc-900 placeholder:text-zinc-500 shadow-sm focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+            />
+            <button
+              onClick={handleAddColumn}
+              disabled={!questionDraft.trim()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-300"
             >
               <Plus className="h-4 w-4" aria-hidden />
-              {rows.some((r) => r.id === SAMPLE_DOC.id) ? "Sample added" : "Add sample doc"}
+              Add column
             </button>
-            {!sampleAdded && rows.length === 0 && (
-              <p className="mt-2 text-[11px] leading-4 text-zinc-500">Tip: try the sample to see the grid without uploading.</p>
-            )}
+          </div>
+          <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+            One question creates a new column — answered for every document at once. Try an unanswerable question to see <em>Blocked</em> vs <em>Error</em>.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {QUICK_CHIPS.map(({ label, question }) => (
+              <button
+                key={label}
+                onClick={() => setQuestionDraft(question)}
+                className={`rounded-full border px-3 py-1.5 text-[12px] font-medium shadow-sm ring-1 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${CHIP_PALETTE[label] ?? "bg-zinc-50 text-zinc-700 ring-zinc-200 border-zinc-200"}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Grid + add-column — min-w-0 ensures grid's horizontal scroll stays confined (page never stretches) */}
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <label className="block text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Add a question as a new column</label>
-            <div className="mt-3 flex gap-2">
-              <input
-                value={questionDraft}
-                onChange={(e) => setQuestionDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleAddColumn();
-                  }
-                }}
-                placeholder="e.g. What was consolidated revenue growth YoY?"
-                className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-[13px] text-zinc-900 placeholder:text-zinc-500 shadow-sm focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
-              />
-              <button
-                onClick={handleAddColumn}
-                disabled={!questionDraft.trim()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-300"
-              >
-                <Plus className="h-4 w-4" aria-hidden />
-                Add column
-              </button>
-            </div>
-            <p className="mt-2 text-[11px] leading-4 text-zinc-500">
-              One question creates a new column — answered for every document at once. Try an unanswerable question to see <em>Blocked</em> vs <em>Error</em>.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {QUICK_CHIPS.map(({ label, question }) => (
-                <button
-                  key={label}
-                  onClick={() => setQuestionDraft(question)}
-                  className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="min-w-0">
+          <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
+        </div>
 
-          <div className="min-w-0">
-            <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
+        {/* Legend — accessible: icon + label, never color alone */}
+        <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Legend</div>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
+            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> High
+              <span className="font-normal text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Med
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-orange-800">
+              <ShieldX className="h-3.5 w-3.5" aria-hidden /> Low
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
+              <Ban className="h-3.5 w-3.5" aria-hidden /> Blocked
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-red-700">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Error
+            </span>
           </div>
-
-          {/* Legend — accessible: icon + label, never color alone */}
-          <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Legend</div>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
-              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> High
-                <span className="font-normal text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
-              </span>
-              <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Med
-              </span>
-              <span className="inline-flex items-center gap-1 font-medium text-orange-800">
-                <ShieldX className="h-3.5 w-3.5" aria-hidden /> Low
-              </span>
-              <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
-                <Ban className="h-3.5 w-3.5" aria-hidden /> Blocked
-              </span>
-              <span className="inline-flex items-center gap-1 font-medium text-red-700">
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Error
-              </span>
-            </div>
-            <p className="mt-2 text-[11px] leading-4 text-zinc-500">
-              <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct, never conflated.
-            </p>
-          </div>
+          <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+            <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct, never conflated.
+          </p>
         </div>
       </div>
     </div>
