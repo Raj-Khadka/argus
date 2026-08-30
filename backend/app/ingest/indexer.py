@@ -128,13 +128,96 @@ def build_bm25_index(chunks: list[Chunk]) -> None:
 
     Also persists a JSON sidecar with the full chunk payloads so sparse
     retrieval can reconstruct Chunk objects without a Qdrant round-trip.
+
+    Accumulation fix (Task 1): bm25s has no incremental API, so this function
+    does load-merge-rebuild — it loads the existing ``chunks.json`` sidecar
+    if present, merges the newly-passed chunks with the existing corpus,
+    and rebuilds the full index from the merged set.
+
+    Merge semantics:
+      - Existing chunks are loaded via the same ``chunks.json`` sidecar that
+        ``app/retrieval/sparse.py:_load_bm25_and_chunks`` reads (kept
+        intentionally duplicated minimal read to avoid circular import).
+      - Union is deduped by ``document_id`` eviction: all existing chunks
+        whose ``document_id`` appears in the incoming batch are removed
+        before merging. This correctly handles re-ingestion of the same
+        document, because ``Chunk.chunk_id`` is a random ``uuid4`` generated
+        in ``app/ingest/chunker.py:68-87`` and therefore **different** on each
+        ingestion of the same document — deduping solely by ``chunk_id`` would
+        duplicate rather than replace. Dedup by ``chunk_id`` is still applied
+        as a secondary guard within the merged set for the rare case of
+        duplicate ``chunk_id``s inside the incoming batch itself.
+        Replacement by ``(document_id, chunk_id)`` is not needed because
+        ``chunk_id`` is globally unique; ``document_id`` eviction is the
+        correct and sufficient strategy — checked against
+        ``app/models.py:63`` (chunk_id default_factory uuid4) and
+        ``app/ingest/chunker.py`` construction.
+      - After merge, a full ``bm25s.BM25().index()`` + ``save()`` overwrites
+        the on-disk index and sidecar (destructive file overwrite is inherent
+        to bm25s and is expected — the fix is what goes *into* the rebuild,
+        not the overwrite mechanism).
     """
+    import json
+
     if not chunks:
         return
 
     BM25_DIR.mkdir(parents=True, exist_ok=True)
 
-    corpus_texts = [chunk.text for chunk in chunks]
+    # ── Load existing sidecar (if any) ──────────────────────────────────
+    # Reuse the minimal read logic from app/retrieval/sparse.py:_load_bm25_and_chunks
+    # without importing that module (avoids ingest ↔ retrieval circular dep).
+    existing_chunks: list[Chunk] = []
+    sidecar = BM25_DIR / "chunks.json"
+    if sidecar.exists():
+        try:
+            raw = json.loads(sidecar.read_text())
+            for item in raw:
+                try:
+                    existing_chunks.append(Chunk.model_validate(item))
+                except Exception as e:
+                    logger.warning("Skipping invalid chunk sidecar entry %s: %s", item, e)
+            logger.info("Loaded %d existing chunks from sidecar %s", len(existing_chunks), sidecar)
+        except Exception as e:
+            logger.warning("Failed to load existing BM25 sidecar %s — treating as empty: %s", sidecar, e)
+            existing_chunks = []
+
+    # ── Merge: document_id eviction + chunk_id dedup ───────────────────
+    incoming_doc_ids = {str(c.document_id) for c in chunks}
+    # Evict existing chunks belonging to any document being re-ingested
+    filtered_existing = [c for c in existing_chunks if str(c.document_id) not in incoming_doc_ids]
+
+    # Secondary dedup by chunk_id within the merged set (handles duplicates
+    # inside the incoming batch or rare chunk_id collision with remaining existing)
+    seen_ids: set[str] = set()
+    merged: list[Chunk] = []
+    for c in filtered_existing:
+        cid = str(c.chunk_id)
+        if cid not in seen_ids:
+            seen_ids.add(cid)
+            merged.append(c)
+    for c in chunks:
+        cid = str(c.chunk_id)
+        if cid in seen_ids:
+            # If duplicate chunk_id somehow remains (incoming duplicate), keep latest
+            # by replacing — remove earlier occurrence and append new
+            merged = [m for m in merged if str(m.chunk_id) != cid]
+            seen_ids.discard(cid)
+            # fall through to append
+        seen_ids.add(cid)
+        merged.append(c)
+
+    logger.info(
+        "BM25 merge: existing=%d filtered_existing=%d incoming=%d merged=%d (incoming_doc_ids=%s)",
+        len(existing_chunks),
+        len(filtered_existing),
+        len(chunks),
+        len(merged),
+        sorted(incoming_doc_ids),
+    )
+
+    # ── Rebuild full BM25 index from merged corpus ──────────────────────
+    corpus_texts = [chunk.text for chunk in merged]
     corpus_tokens = bm25s.tokenize(corpus_texts, stopwords="en")
 
     retriever = bm25s.BM25()
@@ -146,16 +229,15 @@ def build_bm25_index(chunks: list[Chunk]) -> None:
     # Persist sidecar: full chunk payloads for query-time hydration.
     # This file is the source of truth for sparse search — it must stay in
     # sync with the bm25s index (same order, same length).
-    import json
-
-    sidecar = BM25_DIR / "chunks.json"
-    payload = [c.model_dump(mode="json") for c in chunks]
+    payload = [c.model_dump(mode="json") for c in merged]
     sidecar.write_text(json.dumps(payload, indent=2))
     logger.info(
-        "Built BM25 index with %d chunks at %s (sidecar: %s)",
-        len(chunks),
+        "Built BM25 index with %d chunks at %s (sidecar: %s) [was %d existing + %d incoming]",
+        len(merged),
         BM25_DIR,
         sidecar,
+        len(existing_chunks),
+        len(chunks),
     )
 
 

@@ -71,11 +71,16 @@ class Settings(BaseSettings):
     # Phase 3 — Groq generation (swappable without code change per PRD 11.3)
     # Do not hardcode the model string in generation code — select via this setting.
     # Default updated Aug 2026 per https://console.groq.com/docs/deprecations:
-    #   llama-3.3-70b-versatile (shutdown 08/16/26) -> openai/gpt-oss-120b
-    #   Override via GROQ_MODEL env (e.g. openai/gpt-oss-20b for lower TPM, qwen/qwen3.6-27b etc.)
+    #   llama-3.3-70b-versatile (shutdown 08/16/26) -> openai/gpt-oss-120b -> qwen/qwen3.6-27b (2026-08-30)
+    #   Live roster 2026-08-30 confirms qwen/qwen3.6-27b and qwen/qwen3.8-27b active; primary now qwen/qwen3.6-27b
+    #   Override via GROQ_MODEL env (e.g. openai/gpt-oss-20b for lower TPM, openai/gpt-oss-120b as fallback etc.)
     groq_model: str = Field(
-        default="openai/gpt-oss-120b",
+        default="qwen/qwen3.6-27b",
         description="Groq chat model. Env GROQ_MODEL overrides default.",
+    )
+    groq_fallback_model: str | None = Field(
+        default="openai/gpt-oss-120b",
+        description="Groq fallback chat model if primary exhausts retries. Env GROQ_FALLBACK_MODEL overrides. None disables fallback. Live 2026-08-30: openai/gpt-oss-120b confirmed.",
     )
     groq_max_tokens: int = Field(default=1024)
     groq_temperature: float = Field(default=0.0)
@@ -184,6 +189,7 @@ CITATION_SNIPPET_LEN: int = 300
 
 # Groq generation knobs derived from settings (so callers don't re-read env).
 GROQ_MODEL: str = _settings.groq_model
+GROQ_FALLBACK_MODEL: str | None = _settings.groq_fallback_model
 GROQ_MAX_TOKENS: int = _settings.groq_max_tokens
 GROQ_TEMPERATURE: float = _settings.groq_temperature
 
