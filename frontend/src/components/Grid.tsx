@@ -1,9 +1,10 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock3, FileText, AlertCircle, X, Eye } from "lucide-react";
+import { CheckCircle2, Clock3, FileText, AlertCircle, X } from "lucide-react";
 import type { CellUIState, ColumnDef, UploadedDoc } from "@/types/models";
 import { GridCell } from "./Cell";
+import { CellDetailDrawer } from "./CellDetailDrawer";
 
 function cellKey(rowId: string, colId: string): string {
   return `${rowId}::${colId}`;
@@ -96,40 +97,47 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
   }
 
   if (cols.length === 0) {
+    // G01 container refactor: same outer token as populated state — rounded-xl / border-zinc-200 / shadow-sm / bg-white / overflow-hidden + isolate.
+    // Sticky header/column remain relative to inner scroll port (overflow-auto), so sticky behavior is preserved.
+    // Defensive per-corner rounding (rounded-tl/tr/bl/br) ensures outer radius is visible even if a browser
+    // imperfectly clips position:sticky under overflow:hidden.
     return (
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
         <div className="max-h-[560px] overflow-auto overscroll-contain">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="bg-zinc-900 text-white">
-                <th className="sticky left-0 top-0 z-20 w-[200px] bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
+                <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
                   Document
                 </th>
-                <th className="sticky top-0 z-10 px-2.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
                   No questions yet
                 </th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-zinc-200">
-                  <td
-                    className="sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)]"
-                    title={docTooltip(r)}
-                  >
-                    <div className="flex items-start gap-2">
-                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
-                      <div className="min-w-0 flex-1">
-                        <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
-                        <div className="mt-1">
-                          <DocStatus status={r.status} />
+              {rows.map((r, rowIdx) => {
+                const isLastRow = rowIdx === rows.length - 1;
+                return (
+                  <tr key={r.id} className="border-t border-zinc-200">
+                    <td
+                      className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                      title={docTooltip(r)}
+                    >
+                      <div className="flex items-start gap-2">
+                        <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
+                        <div className="min-w-0 flex-1">
+                          <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
+                          <div className="mt-1">
+                            <DocStatus status={r.status} />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-2.5 py-2.5 text-[12px] text-zinc-500">Add a question above to populate cells.</td>
-                </tr>
-              ))}
+                    </td>
+                    <td className={`px-2.5 py-2.5 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -151,18 +159,22 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 shadow-sm">
+      {/* G01 container refactor — isolate + overflow-hidden keeps sticky via inner scroll port; per-corner rounded-* fallback for sticky clipping */}
+      <div className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
         <div ref={gridRef} className="max-h-[560px] overflow-auto overscroll-contain">
           <div
             className="min-w-max bg-zinc-200"
             style={{ display: "grid", gridTemplateColumns: `200px repeat(${cols.length}, 320px)`, gap: "1px" }}
           >
-            {/* Header row — fixed widths, sticky */}
-            <div className="sticky left-0 top-0 z-30 border-r border-zinc-800 bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-white shadow-[4px_0_12px_rgba(0,0,0,0.18)]">
+            {/* Header row — fixed widths, sticky; defensive corner rounding */}
+            <div className="sticky left-0 top-0 z-30 rounded-tl-xl border-r border-zinc-800 bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-white shadow-[4px_0_12px_rgba(0,0,0,0.18)]">
               Document
             </div>
-            {cols.map((c) => (
-              <div key={c.id} className="sticky top-0 z-20 bg-zinc-900 px-2.5 py-2.5">
+            {cols.map((c, idx) => (
+              <div
+                key={c.id}
+                className={`sticky top-0 z-20 bg-zinc-900 px-2.5 py-2.5 ${idx === cols.length - 1 ? "rounded-tr-xl" : ""}`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <span className="line-clamp-3 text-[12px] font-medium leading-4 text-white">{c.question}</span>
                   <button
@@ -177,10 +189,11 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
               </div>
             ))}
 
-            {/* Rows — fixed 320px question cols, line-clamp-3 trunc, click-to-expand */}
-            {rows.map((row) => {
+            {/* Rows — fixed 320px question cols, line-clamp-3 trunc, click-to-expand; bottom-row corner rounding */}
+            {rows.map((row, rowIdx) => {
               const docKey = `doc::${row.id}`;
               const isDocExpanded = expandedCellId === docKey;
+              const isLastRow = rowIdx === rows.length - 1;
               return (
                 <Fragment key={`row-${row.id}`}>
                   {/* Document cell — also expandable, preserves fixed width */}
@@ -195,12 +208,12 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                         toggleExpand(docKey);
                       }
                     }}
-                    className={`relative min-h-[64px] cursor-pointer border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)] hover:bg-zinc-50/60 focus:outline-none focus:ring-1 focus:ring-zinc-300 ${isDocExpanded ? "z-30" : "sticky left-0 z-10"}`}
+                    className={`relative min-h-[64px] cursor-pointer border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)] hover:bg-zinc-50/60 focus:outline-none focus:ring-1 focus:ring-zinc-300 ${isDocExpanded ? "z-30" : "sticky left-0 z-10"} ${isLastRow ? "rounded-bl-xl" : ""}`}
                     title={isDocExpanded ? undefined : docTooltip(row)}
                     data-expanded-cell={isDocExpanded ? "" : undefined}
                   >
                     {isDocExpanded ? (
-                      <div className="absolute left-0 right-0 top-0 z-30 min-h-[64px] rounded border border-zinc-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+                      <div className={`absolute left-0 right-0 top-0 z-30 min-h-[64px] rounded border border-zinc-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${isLastRow ? "rounded-bl-xl" : ""}`}>
                         <div className="flex items-start gap-2 pr-16">
                           <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
                           <div className="min-w-0 flex-1">
@@ -239,10 +252,12 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                       </div>
                     )}
                   </div>
-                  {cols.map((col) => {
+                  {cols.map((col, colIdx) => {
                     const key = cellKey(row.id, col.id);
                     const state = getCell(row.id, col.id);
                     const isExpanded = expandedCellId === key;
+                    const isLastCol = colIdx === cols.length - 1;
+                    const cornerClass = isLastRow && isLastCol ? "rounded-br-xl" : "";
                     return (
                       <div
                         key={key}
@@ -257,9 +272,15 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                             toggleExpand(key);
                           }
                         }}
-                        className={`relative min-h-[64px] cursor-pointer bg-white hover:bg-zinc-50/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-zinc-300 ${isExpanded ? "z-20" : "z-0"}`}
+                        className={`relative min-h-[64px] cursor-pointer bg-white hover:bg-zinc-50/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-zinc-300 ${cornerClass} ${isExpanded ? "z-20" : "z-0"}`}
                       >
-                        <div className={isExpanded ? "absolute left-0 right-0 top-0 z-20 min-h-[64px] rounded border border-zinc-200 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]" : "h-full min-h-[64px]"}>
+                        <div
+                          className={
+                            isExpanded
+                              ? `absolute left-0 right-0 top-0 z-20 min-h-[64px] rounded border border-zinc-200 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${cornerClass}`
+                              : `h-full min-h-[64px] ${cornerClass}`
+                          }
+                        >
                           <GridCell state={state} isExpanded={isExpanded} onOpenDetail={() => setDetailKey(key)} />
                         </div>
                       </div>
@@ -272,102 +293,13 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
         </div>
       </div>
 
-      {detailCell && (
-        <div
-          data-detail-panel=""
-          className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm"
-          role="dialog"
-          aria-label="Cell detail"
-        >
-          <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-3">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-zinc-900">
-              <Eye className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
-              Cell detail
-              <span className="font-normal text-zinc-500">
-                — {detailCell.row.filename} · {detailCell.col.question.slice(0, 64)}
-                {detailCell.col.question.length > 64 ? "…" : ""}
-              </span>
-            </div>
-            <button
-              onClick={() => setDetailKey(null)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
-              aria-label="Close detail panel"
-              title="Close"
-            >
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          </div>
-          <div className="px-4 py-4">
-            {!detailCell.state || !detailCell.state.cell ? (
-              <p className="text-[13px] leading-5 text-zinc-500">
-                {detailCell.state?.status === "error"
-                  ? detailCell.state.error ?? "Query failed."
-                  : detailCell.state?.status === "queued"
-                    ? "Queued — waiting to run."
-                    : detailCell.state?.status === "retrieving"
-                      ? "Retrieving — hybrid search in progress."
-                      : detailCell.state?.status === "generating"
-                        ? "Generating — grounded answer in progress."
-                        : "No data for this cell yet."}
-              </p>
-            ) : detailCell.state.cell.status === "blocked" ? (
-              <div>
-                <p className="text-[13px] italic leading-5 text-zinc-600">
-                  {(detailCell.state.cell as NonNullable<typeof detailCell.state.cell>).parts[0]?.answer ?? "not enough information"}
-                </p>
-                <p className="mt-2 text-[11px] leading-4 text-zinc-500">
-                  Blocked — no citing chunks. Faithfulness:{" "}
-                  {(detailCell.state.cell as NonNullable<typeof detailCell.state.cell>).parts[0]?.faithfulness_score ?? "—"} · Confidence: blocked
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {(detailCell.state.cell as NonNullable<typeof detailCell.state.cell>).parts.map((part, idx) => (
-                  <div key={idx} className={idx > 0 ? "border-t border-zinc-100 pt-4" : ""}>
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
-                        {(detailCell.state!.cell as NonNullable<typeof detailCell.state.cell>).parts.length > 1 ? `Part ${idx + 1}` : "Answer"}
-                      </span>
-                      <span className="text-[11px] text-zinc-500">
-                        confidence {part.confidence} · faithfulness {part.faithfulness_score ?? "—"}
-                      </span>
-                    </div>
-                    <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-zinc-900">{part.answer}</p>
-                    {part.citations.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {part.citations.map((c) => (
-                          <span
-                            key={c.chunk_id}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700"
-                            title={c.snippet.slice(0, 280)}
-                          >
-                            <FileText className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden />p. {c.page_number} · {c.section_type}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {part.citations.length > 0 && (
-                      <div className="mt-3 space-y-2">
-                        {part.citations.map((c) => (
-                          <div key={`${c.chunk_id}-snippet`} className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                            <div className="text-[11px] font-medium text-zinc-500">
-                              p. {c.page_number} · {c.section_type} · {c.chunk_id.slice(0, 8)}…
-                            </div>
-                            <p className="mt-1 text-[12px] leading-5 text-zinc-700">“{c.snippet}”</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <p className="text-[11px] leading-4 text-zinc-500">
-                  Detail panel — citation chips, faithfulness score, and full trace.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <CellDetailDrawer
+        open={!!detailCell}
+        onClose={() => setDetailKey(null)}
+        row={detailCell?.row ?? null}
+        col={detailCell?.col ?? null}
+        state={detailCell?.state}
+      />
     </>
   );
 }
