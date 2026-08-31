@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Find the .env at the repo root (two levels up from this file).
@@ -53,10 +53,15 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr
 
     google_api_key: SecretStr | None = None
+    google_api_keys: Annotated[list[str], NoDecode] | None = Field(
+        default=None,
+        description="Google API keys for rotation. Env GOOGLE_API_KEYS as comma-separated list. "
+        "Falls back to GOOGLE_API_KEY if unset.",
+    )
     qdrant_url: str | None = None
     qdrant_api_key: SecretStr | None = None
 
-    @field_validator("google_api_key", "qdrant_url", "qdrant_api_key")
+    @field_validator("qdrant_url", "qdrant_api_key")
     @classmethod
     def _deployed_credentials_required(cls, v, info):
         """Allow None for local; require non-empty for deployed."""
@@ -67,6 +72,52 @@ class Settings(BaseSettings):
                 f"Set it in the environment before starting the app."
             )
         return v
+
+    @field_validator("google_api_keys", mode="before")
+    @classmethod
+    def _parse_google_api_keys(cls, v: str | list[str] | None) -> list[str] | None:
+        """Accept list, JSON array string, or comma-separated string. Fail-safe to None."""
+        if v is None:
+            return None
+        if isinstance(v, list):
+            cleaned = [s.strip() for s in v if isinstance(s, str) and s.strip()]
+            return cleaned if cleaned else None
+        if isinstance(v, str):
+            s = v.strip()
+            if not s:
+                return None
+            if s.startswith("["):
+                import json as _j
+
+                try:
+                    parsed = _j.loads(s)
+                    if isinstance(parsed, list):
+                        cleaned = [str(x).strip() for x in parsed if str(x).strip()]
+                        return cleaned if cleaned else None
+                except Exception:
+                    pass
+            cleaned = [x.strip() for x in s.split(",") if x.strip()]
+            return cleaned if cleaned else None
+        return None
+
+    @model_validator(mode="after")
+    def _deployed_google_keys_required(self):
+        """Require at least one Google key in deployed mode (single or multi)."""
+        if self.app_env == "deployed" and not self.google_api_key and not self.google_api_keys:
+            raise ValueError(
+                "GOOGLE_API_KEY or GOOGLE_API_KEYS is required when APP_ENV=deployed. "
+                "Set it in the environment before starting the app."
+            )
+        return self
+
+    @property
+    def effective_google_api_keys(self) -> list[str] | None:
+        """Return the effective list of Google API keys (multi-key or single-key fallback)."""
+        if self.google_api_keys:
+            return self.google_api_keys
+        if self.google_api_key:
+            return [self.google_api_key.get_secret_value()]
+        return None
 
     # Phase 3 — Groq generation (swappable without code change per PRD 11.3)
     # Do not hardcode the model string in generation code — select via this setting.

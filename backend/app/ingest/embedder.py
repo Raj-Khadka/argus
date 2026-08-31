@@ -87,8 +87,10 @@ class BGE_M3Embedder(BaseEmbedder):
 class GoogleEmbedder(BaseEmbedder):
     """Google `text-embedding-004` (768-dim) via the Google GenAI SDK.
 
-    Uses task_type=RETRIEVAL_DOCUMENT for ingestion. RETRIEVAL_QUERY path
-    is deferred to Phase 2 (retrieval) — see TODO below.
+    Uses task_type=RETRIEVAL_DOCUMENT for ingestion. RETRIEVAL_QUERY for
+    query-time. Supports multi-key quota rotation: on RESOURCE_EXHAUSTED/429
+    the embedder advances to the next configured key (linear, no wrap) and
+    retries the same batch once on the new key.
     """
 
     dim = GOOGLE_EMBED_DIM
@@ -97,12 +99,34 @@ class GoogleEmbedder(BaseEmbedder):
     _MAX_RETRIES = 3
     _INITIAL_BACKOFF_S = 1.0
 
-    def __init__(self, api_key: str, model: str = GOOGLE_EMBED_MODEL) -> None:
+    def __init__(self, api_key: str | list[str], model: str = GOOGLE_EMBED_MODEL) -> None:
         from google import genai
 
-        self._client = genai.Client(api_key=api_key)
+        if isinstance(api_key, str):
+            api_keys = [api_key]
+        else:
+            api_keys = list(api_key)
+        if not api_keys or any(not k or not k.strip() for k in api_keys):
+            raise ValueError("GoogleEmbedder requires at least one non-empty API key")
+        # Strip whitespace but never log values
+        self._api_keys: list[str] = [k.strip() for k in api_keys]
+        self._current_key_index: int = 0
         self._model = model
-        logger.info("Initialized Google embedder: %s (dim=%d)", model, self.dim)
+        self._client = genai.Client(api_key=self._api_keys[0])
+        logger.info(
+            "Initialized Google embedder: %s (dim=%d) with %d key(s); using key 1 of %d",
+            model,
+            self.dim,
+            len(self._api_keys),
+            len(self._api_keys),
+        )
+
+    def _update_client_for_key(self, idx: int) -> None:
+        """Recreate the underlying genai.Client for the given key index."""
+        from google import genai
+
+        self._current_key_index = idx
+        self._client = genai.Client(api_key=self._api_keys[idx])
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:
@@ -124,28 +148,69 @@ class GoogleEmbedder(BaseEmbedder):
     ) -> list[list[float]]:
         from google.genai import types
 
-        backoff = self._INITIAL_BACKOFF_S
         config = types.EmbedContentConfig(
             task_type=task_type,
             output_dimensionality=EMBEDDING_DIM,
         )
-        for attempt in range(1, self._MAX_RETRIES + 1):
-            try:
-                result = self._client.models.embed_content(
-                    model=self._model,
-                    contents=batch,
-                    config=config,
-                )
-                return self._extract_vectors(result, expected=len(batch))
-            except Exception as e:
-                if not _is_retryable(e) or attempt == self._MAX_RETRIES:
-                    raise
+        total = len(self._api_keys)
+        last_quota_exc: Exception | None = None
+
+        # Linear rotation: try keys from current index to end, never wrap.
+        for key_idx in range(self._current_key_index, total):
+            if key_idx != self._current_key_index:
+                self._update_client_for_key(key_idx)
                 logger.warning(
-                    "Google embed_content retry %d/%d after error: %s",
-                    attempt, self._MAX_RETRIES, e,
+                    "Rotating Google embedding to key %d of %d after quota exhaustion",
+                    key_idx + 1,
+                    total,
                 )
-                time.sleep(backoff)
-                backoff *= 2
+            else:
+                # Log which key is in use at info level (index only, never value)
+                logger.info(
+                    "Embedding with Google key %d of %d",
+                    key_idx + 1,
+                    total,
+                )
+
+            backoff = self._INITIAL_BACKOFF_S
+            quota_hit = False
+            for attempt in range(1, self._MAX_RETRIES + 1):
+                try:
+                    result = self._client.models.embed_content(
+                        model=self._model,
+                        contents=batch,
+                        config=config,
+                    )
+                    return self._extract_vectors(result, expected=len(batch))
+                except Exception as e:
+                    if _is_quota_error(e):
+                        last_quota_exc = e
+                        logger.warning(
+                            "Quota exhausted on key %d of %d (%s), rotating if keys remain",
+                            key_idx + 1,
+                            total,
+                            type(e).__name__,
+                        )
+                        quota_hit = True
+                        break  # do not retry same key; advance to next key
+                    if not _is_retryable(e) or attempt == self._MAX_RETRIES:
+                        raise
+                    logger.warning(
+                        "Google embed_content retry %d/%d after error: %s (key %d of %d)",
+                        attempt,
+                        self._MAX_RETRIES,
+                        e,
+                        key_idx + 1,
+                        total,
+                    )
+                    time.sleep(backoff)
+                    backoff *= 2
+            if quota_hit:
+                continue
+
+        # All remaining keys exhausted via quota
+        if last_quota_exc is not None:
+            raise last_quota_exc
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @staticmethod
@@ -188,7 +253,25 @@ class GoogleEmbedder(BaseEmbedder):
         return (arr / norm).astype(np.float32)
 
 
-# ── Retryability helper ──────────────────────────────────────────────────────
+# ── Retryability helpers ─────────────────────────────────────────────────────
+
+def _is_quota_error(exc: Exception) -> bool:
+    """True for quota exhaustion (RESOURCE_EXHAUSTED / 429)."""
+    name = type(exc).__name__
+    if name == "ResourceExhausted":
+        return True
+    # google.genai may surface as ApiError with code/status_code
+    status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if status == 429:
+        return True
+    msg = str(exc).lower()
+    if "resource_exhausted" in msg:
+        return True
+    # Some wrappers embed 429 in message without structured code
+    if "429" in msg and ("quota" in msg or "exhausted" in msg or "resource" in msg):
+        return True
+    return False
+
 
 def _is_retryable(exc: Exception) -> bool:
     """True for transient errors (rate limits, 5xx, network)."""
@@ -218,13 +301,15 @@ def get_embedder() -> BaseEmbedder:
     provider = EMBEDDING_PROVIDER
 
     if provider == "google":
-        if settings.google_api_key is None:
+        keys = settings.effective_google_api_keys
+        if not keys:
             raise RuntimeError(
-                "EMBEDDING_PROVIDER=google but GOOGLE_API_KEY is unset. "
+                "EMBEDDING_PROVIDER=google but no Google API keys are configured. "
+                "Set GOOGLE_API_KEYS or GOOGLE_API_KEY when APP_ENV=deployed. "
                 "This is a configuration error; Settings validation should "
                 "have caught it at startup."
             )
-        return GoogleEmbedder(api_key=settings.google_api_key.get_secret_value())
+        return GoogleEmbedder(api_key=keys)
 
     if provider == "bge_m3":
         return BGE_M3Embedder()
