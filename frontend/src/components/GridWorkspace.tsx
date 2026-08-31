@@ -10,7 +10,7 @@ import {
   Ban,
   AlertTriangle,
   FilePlus,
-  LayoutGrid,
+  TableProperties,
 } from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
@@ -27,10 +27,10 @@ const QUICK_CHIPS: { label: string; question: string }[] = [
 ];
 
 const CHIP_PALETTE: Record<string, string> = {
-  "Consolidated Revenue": "bg-blue-50 text-blue-700 ring-blue-200 border-blue-200 hover:bg-blue-100",
-  CAR: "bg-violet-50 text-violet-700 ring-violet-200 border-violet-200 hover:bg-violet-100",
-  "Net Profit": "bg-amber-50 text-amber-800 ring-amber-200 border-amber-200 hover:bg-amber-100",
-  "Risk Factors": "bg-teal-50 text-teal-700 ring-teal-200 border-teal-200 hover:bg-teal-100",
+  "Consolidated Revenue": "bg-blue-50 text-blue-700 hover:bg-blue-100",
+  CAR: "bg-violet-50 text-violet-700 hover:bg-violet-100",
+  "Net Profit": "bg-amber-50 text-amber-800 hover:bg-amber-100",
+  "Risk Factors": "bg-teal-50 text-teal-700 hover:bg-teal-100",
 };
 
 const SAMPLE_DOC: UploadedDoc = {
@@ -138,7 +138,7 @@ export function GridWorkspace() {
     <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
       <header className="mb-4 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-center gap-3">
             <h1 className="text-[23px] font-semibold tracking-tight text-zinc-900">Argus</h1>
             <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white">
               Grid Workspace
@@ -164,8 +164,8 @@ export function GridWorkspace() {
 
       {/* Project name row + header actions — matches reference image second row */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <LayoutGrid className="h-4 w-4 shrink-0 text-[#4f46e5]" aria-hidden />
+        <div className="flex min-w-0 flex-1 items-center gap-0">
+          <TableProperties className="h-4 w-4 shrink-0 text-[#4f46e5]" aria-hidden />
           <input
             value={projectName}
             onChange={(e) => {
@@ -198,7 +198,7 @@ export function GridWorkspace() {
           />
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Tooltip content="Reuses the already ingested 43d3fb32... filing.">
+          <Tooltip content="Reuses the already ingested 43d3fb32... filing." fixedWidth>
             <button
               onClick={handleAddSample}
               disabled={rows.some((r) => r.id === SAMPLE_DOC.id)}
@@ -208,7 +208,7 @@ export function GridWorkspace() {
               Add sample doc
             </button>
           </Tooltip>
-          <Tooltip content="PDF only · 25 MB max · single or multi-file">
+          <Tooltip content="PDF only · 25 MB max · single or multi-file" fixedWidth>
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
@@ -284,7 +284,7 @@ export function GridWorkspace() {
               <button
                 key={label}
                 onClick={() => setQuestionDraft(question)}
-                className={`rounded-full border px-3 py-1.5 text-[12px] font-medium shadow-sm ring-1 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${CHIP_PALETTE[label] ?? "bg-zinc-50 text-zinc-700 ring-zinc-200 border-zinc-200"}`}
+                className={`rounded-full px-3 py-1.5 text-[12px] font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${CHIP_PALETTE[label] ?? "bg-zinc-50 text-zinc-700"}`}
               >
                 {label}
               </button>
@@ -296,8 +296,8 @@ export function GridWorkspace() {
           <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
         </div>
 
-        {/* Legend — accessible: icon + label, never color alone */}
-        <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-sm">
+        {/* Legend — compact border-t bar, same content (Q4) */}
+        <div className="border-t border-zinc-200 pt-3">
           <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Legend</div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
             <span className="inline-flex items-center gap-1 font-medium text-emerald-700">

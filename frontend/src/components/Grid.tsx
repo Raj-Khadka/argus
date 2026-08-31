@@ -5,6 +5,7 @@ import { CheckCircle2, Clock3, FileText, AlertCircle, X } from "lucide-react";
 import type { CellUIState, ColumnDef, UploadedDoc } from "@/types/models";
 import { GridCell } from "./Cell";
 import { CellDetailDrawer } from "./CellDetailDrawer";
+import { CellOverlay } from "./CellOverlay";
 
 function cellKey(rowId: string, colId: string): string {
   return `${rowId}::${colId}`;
@@ -52,38 +53,84 @@ type Props = {
 };
 
 export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
-  const [expandedCellId, setExpandedCellId] = useState<string | null>(null);
+  const gridOuterRef = useRef<HTMLDivElement>(null);
+  const gridScrollRef = useRef<HTMLDivElement>(null);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
+  const [gridRect, setGridRect] = useState<DOMRect | null>(null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
 
-  const toggleExpand = useCallback((key: string) => {
-    setExpandedCellId((prev) => (prev === key ? null : key));
+  const closeOverlay = useCallback(() => {
+    setExpandedKey(null);
+    setAnchorRect(null);
+    setGridRect(null);
   }, []);
 
-  // Esc collapses expanded cell and/or detail panel
+  const openOverlay = useCallback((key: string, triggerEl: HTMLElement) => {
+    const aRect = triggerEl.getBoundingClientRect();
+    const gRect = gridOuterRef.current?.getBoundingClientRect() ?? triggerEl.getBoundingClientRect();
+    setExpandedKey(key);
+    setAnchorRect(aRect);
+    setGridRect(gRect);
+  }, []);
+
+  const toggleCell = useCallback(
+    (key: string, el: HTMLElement) => {
+      if (expandedKey === key) {
+        closeOverlay();
+      } else {
+        openOverlay(key, el);
+      }
+    },
+    [expandedKey, closeOverlay, openOverlay],
+  );
+
+  const handleOpenDetail = useCallback(
+    (key: string) => {
+      closeOverlay();
+      setDetailKey(key);
+    },
+    [closeOverlay],
+  );
+
+  // Esc: detail first, then overlay
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (detailKey) setDetailKey(null);
-        else if (expandedCellId) setExpandedCellId(null);
+        else if (expandedKey) closeOverlay();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [expandedCellId, detailKey]);
+  }, [detailKey, expandedKey, closeOverlay]);
 
-  // Click outside expanded cell collapses it (does not affect detail panel)
+  // Click outside overlay closes it (approved data-cell-trigger / data-cell-overlay)
   useEffect(() => {
-    if (!expandedCellId) return;
+    if (!expandedKey) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest("[data-expanded-cell]")) return;
+      if (target.closest("[data-cell-overlay]")) return;
+      if (target.closest("[data-cell-trigger]")) return;
       if (target.closest("[data-detail-panel]")) return;
-      setExpandedCellId(null);
+      closeOverlay();
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
-  }, [expandedCellId]);
+  }, [expandedKey, closeOverlay]);
+
+  // Close on scroll (simpler, less jitter) — grid scroll + window scroll
+  useEffect(() => {
+    if (!expandedKey) return;
+    const scrollEl = gridScrollRef.current;
+    const onScroll = () => closeOverlay();
+    scrollEl?.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scrollEl?.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [expandedKey, closeOverlay]);
 
   if (rows.length === 0) {
     return (
@@ -97,20 +144,16 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
   }
 
   if (cols.length === 0) {
-    // G01 container refactor: same outer token as populated state — rounded-xl / border-zinc-200 / shadow-sm / bg-white / overflow-hidden + isolate.
-    // Sticky header/column remain relative to inner scroll port (overflow-auto), so sticky behavior is preserved.
-    // Defensive per-corner rounding (rounded-tl/tr/bl/br) ensures outer radius is visible even if a browser
-    // imperfectly clips position:sticky under overflow:hidden.
     return (
-      <div className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div className="max-h-[560px] overflow-auto overscroll-contain">
+      <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <div ref={gridScrollRef} className="max-h-[560px] overflow-auto overscroll-contain">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="bg-zinc-900 text-white">
-                <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
+                <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
                   Document
                 </th>
-                <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
                   No questions yet
                 </th>
               </tr>
@@ -121,7 +164,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                 return (
                   <tr key={r.id} className="border-t border-zinc-200">
                     <td
-                      className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                      className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
                       title={docTooltip(r)}
                     >
                       <div className="flex items-start gap-2">
@@ -134,7 +177,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                         </div>
                       </div>
                     </td>
-                    <td className={`px-2.5 py-2.5 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
+                    <td className={`px-2.5 py-2 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
                   </tr>
                 );
               })}
@@ -145,8 +188,6 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
     );
   }
 
-  // Phase 3: Fixed-width grid columns (200px doc + 320px per question column), truncated with click-to-expand
-  // Single-expand pattern reused from Phase 2/6: one cell open at a time, absolute overlay, badge/chips preserved
   const detailCell = (() => {
     if (!detailKey) return null;
     const [rowId, colId] = detailKey.split("::");
@@ -157,23 +198,27 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
     return { row, col, state: st };
   })();
 
+  const expandedState = expandedKey ? (() => {
+    const [rowId, colId] = expandedKey.split("::");
+    return getCell(rowId, colId);
+  })() : undefined;
+
   return (
     <>
-      {/* G01 container refactor — isolate + overflow-hidden keeps sticky via inner scroll port; per-corner rounded-* fallback for sticky clipping */}
-      <div className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div ref={gridRef} className="max-h-[560px] overflow-auto overscroll-contain">
+      <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <div ref={gridScrollRef} className="max-h-[560px] overflow-auto overscroll-contain">
           <div
             className="min-w-max bg-zinc-200"
             style={{ display: "grid", gridTemplateColumns: `200px repeat(${cols.length}, 320px)`, gap: "1px" }}
           >
-            {/* Header row — fixed widths, sticky; defensive corner rounding */}
-            <div className="sticky left-0 top-0 z-30 rounded-tl-xl border-r border-zinc-800 bg-zinc-900 px-2.5 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-white shadow-[4px_0_12px_rgba(0,0,0,0.18)]">
+            {/* Header — sticky, compact py-2 for Hebbia density */}
+            <div className="sticky left-0 top-0 z-30 rounded-tl-xl border-r border-zinc-800 bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest text-white shadow-[4px_0_12px_rgba(0,0,0,0.18)]">
               Document
             </div>
             {cols.map((c, idx) => (
               <div
                 key={c.id}
-                className={`sticky top-0 z-20 bg-zinc-900 px-2.5 py-2.5 ${idx === cols.length - 1 ? "rounded-tr-xl" : ""}`}
+                className={`sticky top-0 z-20 bg-zinc-900 px-2.5 py-2 ${idx === cols.length - 1 ? "rounded-tr-xl" : ""}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="line-clamp-3 text-[12px] font-medium leading-4 text-white">{c.question}</span>
@@ -189,73 +234,28 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
               </div>
             ))}
 
-            {/* Rows — fixed 320px question cols, line-clamp-3 trunc, click-to-expand; bottom-row corner rounding */}
+            {/* Rows — compact 48px min, tighter p-2, Hebbia thin borders */}
             {rows.map((row, rowIdx) => {
-              const docKey = `doc::${row.id}`;
-              const isDocExpanded = expandedCellId === docKey;
               const isLastRow = rowIdx === rows.length - 1;
               return (
                 <Fragment key={`row-${row.id}`}>
-                  {/* Document cell — also expandable, preserves fixed width */}
+                  {/* Document cell — sticky, tooltip only (no expansion per Q5) */}
                   <div
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isDocExpanded}
-                    onClick={() => toggleExpand(docKey)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleExpand(docKey);
-                      }
-                    }}
-                    className={`relative min-h-[64px] cursor-pointer border-r border-zinc-200 bg-white px-2.5 py-2.5 shadow-[4px_0_12px_rgba(0,0,0,0.06)] hover:bg-zinc-50/60 focus:outline-none focus:ring-1 focus:ring-zinc-300 ${isDocExpanded ? "z-30" : "sticky left-0 z-10"} ${isLastRow ? "rounded-bl-xl" : ""}`}
-                    title={isDocExpanded ? undefined : docTooltip(row)}
-                    data-expanded-cell={isDocExpanded ? "" : undefined}
+                    className={`sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                    title={docTooltip(row)}
                   >
-                    {isDocExpanded ? (
-                      <div className={`absolute left-0 right-0 top-0 z-30 min-h-[64px] rounded border border-zinc-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${isLastRow ? "rounded-bl-xl" : ""}`}>
-                        <div className="flex items-start gap-2 pr-16">
-                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
-                          <div className="min-w-0 flex-1">
-                            <div className="break-words text-[13px] font-medium leading-5 text-zinc-900">{row.filename}</div>
-                            <div className="mt-1">
-                              <DocStatus status={row.status} />
-                            </div>
-                            <div className="mt-1.5 text-[11px] leading-4 text-zinc-500">{docTooltip(row)}</div>
-                          </div>
-                        </div>
-                        <div className="absolute bottom-2 right-2 flex items-center gap-1">
-                          <span className="inline-flex h-6 items-center rounded bg-zinc-900 px-2 text-[11px] font-medium text-white">Expanded</span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpandedCellId(null);
-                            }}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50"
-                            aria-label="Collapse"
-                            title="Collapse"
-                          >
-                            <X className="h-3.5 w-3.5" aria-hidden />
-                          </button>
-                        </div>
+                    <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{row.filename}</div>
+                      <div className="mt-1">
+                        <DocStatus status={row.status} />
                       </div>
-                    ) : (
-                      <div className="flex items-start gap-2">
-                        <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
-                        <div className="min-w-0 flex-1">
-                          <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{row.filename}</div>
-                          <div className="mt-1">
-                            <DocStatus status={row.status} />
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    </div>
                   </div>
                   {cols.map((col, colIdx) => {
                     const key = cellKey(row.id, col.id);
                     const state = getCell(row.id, col.id);
-                    const isExpanded = expandedCellId === key;
+                    const isExpanded = expandedKey === key;
                     const isLastCol = colIdx === cols.length - 1;
                     const cornerClass = isLastRow && isLastCol ? "rounded-br-xl" : "";
                     return (
@@ -264,25 +264,17 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                         role="button"
                         tabIndex={0}
                         aria-expanded={isExpanded}
-                        data-expanded-cell={isExpanded ? "" : undefined}
-                        onClick={() => toggleExpand(key)}
+                        data-cell-trigger=""
+                        onClick={(e) => toggleCell(key, e.currentTarget)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            toggleExpand(key);
+                            toggleCell(key, e.currentTarget as HTMLElement);
                           }
                         }}
-                        className={`relative min-h-[64px] cursor-pointer bg-white hover:bg-zinc-50/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-zinc-300 ${cornerClass} ${isExpanded ? "z-20" : "z-0"}`}
+                        className={`relative flex min-h-[48px] cursor-pointer flex-col bg-white hover:bg-zinc-50/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-300 ${cornerClass} ${isExpanded ? "ring-1 ring-inset ring-zinc-900/10" : ""}`}
                       >
-                        <div
-                          className={
-                            isExpanded
-                              ? `absolute left-0 right-0 top-0 z-20 min-h-[64px] rounded border border-zinc-200 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${cornerClass}`
-                              : `h-full min-h-[64px] ${cornerClass}`
-                          }
-                        >
-                          <GridCell state={state} isExpanded={isExpanded} onOpenDetail={() => setDetailKey(key)} />
-                        </div>
+                        <GridCell state={state} isExpanded={false} />
                       </div>
                     );
                   })}
@@ -292,6 +284,13 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Floating overlay — anchored to cell, clamped to grid container, never breaks layout */}
+      {expandedKey && anchorRect && gridRect && (
+        <CellOverlay anchorRect={anchorRect} gridRect={gridRect} onClose={closeOverlay}>
+          <GridCell state={expandedState} isExpanded onOpenDetail={() => handleOpenDetail(expandedKey)} />
+        </CellOverlay>
+      )}
 
       <CellDetailDrawer
         open={!!detailCell}

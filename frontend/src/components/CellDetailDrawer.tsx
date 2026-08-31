@@ -126,17 +126,19 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={`Cell detail — ${row.filename} · ${col.question.slice(0, 48)}`}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col overflow-hidden border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col overflow-hidden border-l border-zinc-100 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "translate-x-full"}`}
         onClick={(e) => e.stopPropagation()}
         data-detail-panel=""
       >
-        {/* Header — retains X for close (relocated from prior inline panel) */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200 bg-zinc-50 px-4 py-3">
-          <div className="flex min-w-0 items-start gap-2">
-            <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden />
+        {/* Header — minimal modern, Hebbia-aligned */}
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-zinc-100 bg-white px-5 py-4">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-zinc-900">
+              <Eye className="h-3 w-3 text-white" aria-hidden />
+            </span>
             <div className="min-w-0">
-              <div className="text-[12px] font-semibold leading-4 text-zinc-900">Cell detail</div>
-              <div className="mt-0.5 line-clamp-2 break-words text-[12px] leading-4 text-zinc-500">
+              <div className="text-[12px] font-semibold leading-4 tracking-tight text-zinc-900">Cell detail</div>
+              <div className="mt-1 line-clamp-2 break-words text-[12px] leading-4 text-zinc-500">
                 {row.filename} · {col.question}
               </div>
             </div>
@@ -144,16 +146,16 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
           <button
             data-drawer-close=""
             onClick={onClose}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
             aria-label="Close detail drawer"
             title="Close (Esc)"
           >
-            <X className="h-4 w-4" aria-hidden />
+            <X className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
 
-        {/* Content — reuses Phase 6 inner layout verbatim (grouped by part, confidence + faithfulness, chips + snippets) */}
-        <div className="flex-1 overflow-auto overscroll-contain px-4 py-4">
+        {/* Content — reuses Phase 6 inner layout, restyled chrome only */}
+        <div className="flex-1 overflow-auto overscroll-contain bg-[#fcfcfc] px-5 py-5">
           {!state || !state.cell ? (
             <p className="text-[13px] leading-5 text-zinc-500">
               {state?.status === "error"
@@ -193,7 +195,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                       {part.citations.map((c) => (
                         <span
                           key={c.chunk_id}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-100 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 shadow-sm"
                           title={c.snippet.slice(0, 280)}
                         >
                           <FileText className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden />p. {c.page_number} · {c.section_type}
@@ -204,7 +206,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                   {part.citations.length > 0 && (
                     <div className="mt-3 space-y-2">
                       {part.citations.map((c) => (
-                        <div key={`${c.chunk_id}-snippet`} className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+                        <div key={`${c.chunk_id}-snippet`} className="rounded-lg border border-zinc-100 bg-white px-3 py-2.5 shadow-sm">
                           <div className="text-[11px] font-medium text-zinc-500">
                             p. {c.page_number} · {c.section_type} · {c.chunk_id.slice(0, 8)}…
                           </div>

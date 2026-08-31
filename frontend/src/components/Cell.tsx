@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CellUIState } from "@/types/models";
-import { FileText, Clock3, Search, Ban, AlertTriangle, Copy, Check, Eye, MoreHorizontal } from "lucide-react";
+import { FileText, Clock3, Search, Ban, AlertTriangle, Copy, Check, Eye } from "lucide-react";
 import { Badge } from "./Badge";
 
 type Props = {
@@ -34,28 +34,27 @@ function ExpandedActions({
     onOpenDetail?.();
   };
   return (
-    <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-1 py-1 shadow-sm">
+    <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5">
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+        className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-300"
         aria-label={copied ? "Copied" : "Copy answer"}
         title={copied ? "Copied" : "Copy"}
       >
-        {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+        {copied ? <Check className="h-3 w-3 text-emerald-600" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
+        {copied ? "Copied" : "Copy"}
       </button>
       <button
         type="button"
         onClick={handleDetail}
-        className="inline-flex h-6 w-6 items-center justify-center rounded text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 focus:outline-none focus:ring-1 focus:ring-zinc-300"
-        aria-label="View details"
-        title="View details"
+        className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
+        aria-label="View cell detail"
+        title="View cell detail"
       >
-        <Eye className="h-3.5 w-3.5" aria-hidden />
+        <Eye className="h-3 w-3" aria-hidden />
+        View cell detail
       </button>
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded text-zinc-400" aria-hidden title="More actions">
-        <MoreHorizontal className="h-3.5 w-3.5" />
-      </span>
     </div>
   );
 }
@@ -63,9 +62,9 @@ function ExpandedActions({
 export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
   if (!state || state.status === "queued") {
     return (
-      <div className="flex h-full min-h-[64px] flex-col justify-center gap-2 p-2.5">
+      <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2">
         <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
-          <Clock3 className="h-3.5 w-3.5 text-zinc-400" aria-hidden />
+          <Clock3 className="h-3 w-3 text-zinc-400" aria-hidden />
           Queued
         </div>
         <div className="space-y-1.5">
@@ -80,9 +79,9 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     const label = state.status === "retrieving" ? "Retrieving" : "Generating";
     const Icon = state.status === "retrieving" ? Search : FileText;
     return (
-      <div className="flex h-full min-h-[64px] flex-col justify-center gap-2 p-2.5" aria-live="polite">
+      <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2" aria-live="polite">
         <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-600">
-          <Icon className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
+          <Icon className="h-3 w-3 text-zinc-500" aria-hidden />
           {label}
           <span className="font-normal text-zinc-500">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
           <span className="ml-1 inline-flex h-3 w-3 animate-spin rounded-full border border-zinc-300 border-t-zinc-600" aria-hidden />
@@ -95,7 +94,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
   if (state.status === "error") {
     const errText = state.error ?? "Query failed — see console.";
     return (
-      <div className="relative flex h-full min-h-[64px] flex-col gap-2 bg-red-50/60 p-2.5">
+      <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-red-50/60 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-red-700">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
@@ -121,7 +120,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     const part = cell.parts[0];
     const answer = part?.answer ?? "not enough information";
     return (
-      <div className="relative flex h-full min-h-[64px] flex-col gap-2 bg-zinc-50 p-2.5">
+      <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-zinc-50 p-2">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
             <Ban className="h-3.5 w-3.5" aria-hidden />
@@ -141,7 +140,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
   // Done: may have 1+ parts (multi-part). Badge stays visible in both collapsed and expanded states.
   const fullText = cell.parts.map((p) => p.answer).join("\n\n");
   return (
-    <div className="relative flex h-full min-h-[64px] flex-col gap-2 p-2.5">
+    <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 p-2">
       {cell.parts.map((part, idx) => {
         const isBlockedPart = part.confidence === "blocked";
         return (

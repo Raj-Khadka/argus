@@ -5,9 +5,10 @@ import { useId, useState } from "react";
 type Props = {
   content: string;
   children: React.ReactNode;
+  fixedWidth?: boolean;
 };
 
-export function Tooltip({ content, children }: Props) {
+export function Tooltip({ content, children, fixedWidth }: Props) {
   const id = useId();
   const [visible, setVisible] = useState(false);
 
@@ -26,7 +27,8 @@ export function Tooltip({ content, children }: Props) {
         <div
           id={id}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 max-w-[260px] -translate-x-1/2 whitespace-normal rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[11px] leading-4 font-medium text-zinc-700 shadow-lg"
+          className={`pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-normal rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[11px] leading-4 font-medium text-zinc-700 shadow-lg ${fixedWidth ? "w-[240px] max-w-[240px] text-center" : "max-w-[320px]"
+            }`}
         >
           {content}
           <span
