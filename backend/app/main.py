@@ -18,6 +18,20 @@ from app.models import Document, DocumentStatus
 # before FastAPI starts accepting traffic.
 settings = get_settings()
 
+import logging
+
+# Ensure app logs are observable at startup even under uvicorn's logging config
+logging.basicConfig(level=logging.INFO, force=True)
+logger = logging.getLogger(__name__)
+# One-line startup log for rotation verification (count only, no key values)
+try:
+    _kc = len(settings.effective_google_api_keys or [])
+    logger.info("Google API keys configured: %d (env=%s, provider=%s)", _kc, settings.app_env, EMBEDDING_PROVIDER)
+    # Also print to stdout as fallback for uvicorn capture (redacted, count only)
+    print(f"Google API keys configured: {_kc} (env={settings.app_env}, provider={EMBEDDING_PROVIDER})", flush=True)
+except Exception:
+    pass
+
 app = FastAPI(title="Argus", version="0.1.0")
 
 app.add_middleware(
