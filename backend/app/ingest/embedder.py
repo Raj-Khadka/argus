@@ -4,6 +4,7 @@ import logging
 import time
 from abc import ABC, abstractmethod
 from functools import lru_cache
+from typing import Any, cast
 
 import numpy as np
 
@@ -178,7 +179,7 @@ class GoogleEmbedder(BaseEmbedder):
                 try:
                     result = self._client.models.embed_content(
                         model=self._model,
-                        contents=batch,
+                        contents=cast(Any, batch),
                         config=config,
                     )
                     return self._extract_vectors(result, expected=len(batch))

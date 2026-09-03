@@ -1,0 +1,2 @@
+python-interpreter = "backend/.venv/bin/python"
+search-path = ["backend"]
