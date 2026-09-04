@@ -141,7 +141,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
 
   if (rows.length === 0) {
     return (
-      <div className="flex min-h-[280px] items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center shadow-sm">
+      <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center shadow-sm">
         <div>
           <p className="text-[13px] font-medium text-zinc-800">No documents yet</p>
           <p className="mt-1 text-[12px] leading-5 text-zinc-500">Upload a PDF or add the sample doc to create rows.</p>
@@ -152,54 +152,70 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
 
   if (cols.length === 0) {
     return (
-      <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="bg-zinc-900 text-white">
-                <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
-                  Document
-                </th>
-                <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
-                  No questions yet
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, rowIdx) => {
-                const isLastRow = rowIdx === rows.length - 1;
-                return (
-                  <tr key={r.id} className="border-t border-zinc-200">
-                    <td
-                      className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
-                      title={docTooltip(r)}
-                    >
-                      <div className="flex items-start gap-2">
-                        <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
-                        <div className="min-w-0 flex-1">
-                          <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
-                          <div className="mt-1">
-                            <DocStatus status={r.status} />
+      <>
+        <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+          <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-zinc-900 text-white">
+                  <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
+                    Document
+                  </th>
+                  <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                    No questions yet
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, rowIdx) => {
+                  const isLastRow = rowIdx === rows.length - 1;
+                  return (
+                    <tr key={r.id} className="border-t border-zinc-200">
+                      <td
+                        className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                        title={docTooltip(r)}
+                      >
+                        <div className="flex items-start gap-2">
+                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
+                          <div className="min-w-0 flex-1">
+                            <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
+                            <div className="mt-1">
+                              <DocStatus status={r.status} />
+                            </div>
                           </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              closeOverlay();
+                              setDeleteTarget(r);
+                            }}
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                            aria-label={`Remove document ${r.filename}`}
+                            title="Remove document"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                          </button>
                         </div>
-                        <button
-                          onClick={() => setDeleteTarget(r)}
-                          className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
-                          aria-label={`Remove document ${r.filename}`}
-                          title="Remove document"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      </div>
-                    </td>
-                    <td className={`px-2.5 py-2 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className={`px-2.5 py-2 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+        <DeleteConfirmModal
+          open={!!deleteTarget}
+          filename={deleteTarget?.filename ?? ""}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            if (deleteTarget) onRemoveRow(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+        />
+      </>
     );
   }
 
@@ -267,7 +283,12 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                       </div>
                     </div>
                     <button
-                      onClick={() => setDeleteTarget(row)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        closeOverlay();
+                        setDeleteTarget(row);
+                      }}
                       className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
                       aria-label={`Remove document ${row.filename}`}
                       title="Remove document"

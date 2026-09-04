@@ -19,18 +19,38 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
   const [visible, setVisible] = useState(false);
 
   // Mount/unmount with fade transition so close animates before removal.
+  // Fixed: cancel both RAFs (previously only outer) and clear timeout correctly
+  // to prevent "worked once then never again" stuck state on rapid toggle.
   useEffect(() => {
+    let rafOuter: number | null = null;
+    let rafInner: number | null = null;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
     if (open) {
       setMounted(true);
-      const id = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setVisible(true));
+      rafOuter = requestAnimationFrame(() => {
+        rafInner = requestAnimationFrame(() => setVisible(true));
       });
-      return () => cancelAnimationFrame(id);
+    } else {
+      setVisible(false);
+      timeout = setTimeout(() => setMounted(false), 180);
     }
-    setVisible(false);
-    const t = setTimeout(() => setMounted(false), 180);
-    return () => clearTimeout(t);
+    return () => {
+      if (rafOuter !== null) cancelAnimationFrame(rafOuter);
+      if (rafInner !== null) cancelAnimationFrame(rafInner);
+      if (timeout !== null) clearTimeout(timeout);
+    };
   }, [open]);
+
+  // Keep callbacks stable to avoid tearing down focus-trap/scroll-lock on every Grid re-render
+  // (Grid re-renders on every cell status change; inline onCancel would thrash this effect)
+  const onCancelRef = useRef(onCancel);
+  const onConfirmRef = useRef(onConfirm);
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+  useEffect(() => {
+    onConfirmRef.current = onConfirm;
+  }, [onConfirm]);
 
   // Focus trap, Esc, body scroll lock, restore focus.
   useEffect(() => {
@@ -47,7 +67,7 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        onCancel();
+        onCancelRef.current();
         return;
       }
       if (e.key === "Tab" && panelRef.current) {
@@ -91,17 +111,17 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
         setTimeout(() => restore.focus(), 0);
       }
     };
-  }, [mounted, open, onCancel]);
+  }, [mounted, open]);
 
   if (!mounted || typeof document === "undefined") return null;
 
   const inner = (
-    <div aria-hidden={!open} className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div aria-hidden={!open} className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       {/* Backdrop — full-viewport dim */}
       <div
         data-modal-backdrop=""
         className={`absolute inset-0 bg-zinc-900/40 backdrop-blur-[1px] transition-opacity duration-180 ${visible ? "opacity-100" : "opacity-0"}`}
-        onClick={onCancel}
+        onClick={() => onCancelRef.current()}
         aria-hidden="true"
       />
       {/* Card — centered */}
@@ -115,7 +135,8 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
       >
         {/* Close X top-right */}
         <button
-          onClick={onCancel}
+          type="button"
+          onClick={() => onCancelRef.current()}
           className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
           aria-label="Close dialog"
         >
@@ -137,14 +158,16 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
 
         <div className="mt-5 flex justify-end gap-2">
           <button
+            type="button"
             data-modal-cancel=""
-            onClick={onCancel}
+            onClick={() => onCancelRef.current()}
             className="inline-flex items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-[13px] font-medium text-zinc-700 shadow-sm hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
           >
             Cancel
           </button>
           <button
-            onClick={onConfirm}
+            type="button"
+            onClick={() => onConfirmRef.current()}
             className="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-[13px] font-medium text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-1"
           >
             Delete
