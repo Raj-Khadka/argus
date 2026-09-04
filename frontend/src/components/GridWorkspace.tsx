@@ -11,14 +11,11 @@ import {
   AlertTriangle,
   FilePlus,
   TableProperties,
-  CheckCircle2,
-  Clock3,
-  AlertCircle,
-  X,
 } from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
 import { Tooltip } from "./Tooltip";
+import { UploadTray } from "./UploadTray";
 import { validatePdfFiles, type ValidationError } from "@/lib/validators";
 import { ingestPdf, type IngestResponse } from "@/lib/api";
 import type { UploadedDoc } from "@/types/models";
@@ -186,8 +183,9 @@ export function GridWorkspace() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
-      <header className="mb-4 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <>
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
+        <header className="mb-4 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-[23px] font-semibold tracking-tight text-zinc-900">Argus</h1>
@@ -301,57 +299,7 @@ export function GridWorkspace() {
         </div>
       )}
 
-      {uploadStatuses.length > 0 && (
-        <div className="mb-4 rounded-lg border border-zinc-200 bg-white px-3 py-2 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-600">Upload status</span>
-            <span className="text-[11px] text-zinc-500">single request per file</span>
-          </div>
-          <ul className="mt-2 space-y-1.5">
-            {uploadStatuses.map((s) => (
-              <li key={s.fileName} className="flex items-center justify-between gap-3 rounded-md border border-zinc-100 bg-zinc-50/60 px-2.5 py-1.5">
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-zinc-800" title={s.fileName}>
-                  {s.fileName}
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1.5">
-                  {s.status === "uploading" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
-                      <Clock3 className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
-                      Chunking…
-                    </span>
-                  )}
-                  {s.status === "uploaded" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
-                      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
-                      Uploaded ✓
-                    </span>
-                  )}
-                  {s.status === "failed" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200" title={s.detail ?? "Upload failed"}>
-                      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
-                      Failed ✗
-                    </span>
-                  )}
-                  <button
-                    onClick={() => dismissUploadStatus(s.fileName)}
-                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-200 hover:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
-                    aria-label={`Dismiss status for ${s.fileName}`}
-                    title="Dismiss"
-                  >
-                    <X className="h-3 w-3" aria-hidden />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <button
-            onClick={clearAllUploadStatuses}
-            className="mt-2 text-[11px] font-medium text-zinc-600 underline hover:text-zinc-800"
-          >
-            Dismiss all
-          </button>
-        </div>
-      )}
+
 
       {/* Single-column layout — left Upload card removed per Phase 1 */}
       <div className="flex min-w-0 flex-col gap-4">
@@ -426,5 +374,9 @@ export function GridWorkspace() {
         </div>
       </div>
     </div>
+    {uploadStatuses.length > 0 && (
+      <UploadTray items={uploadStatuses} onDismiss={dismissUploadStatus} onDismissAll={clearAllUploadStatuses} />
+    )}
+    </>
   );
 }
