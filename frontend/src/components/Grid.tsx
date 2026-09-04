@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock3, FileText, AlertCircle, X } from "lucide-react";
+import { CheckCircle2, Clock3, FileText, AlertCircle, X, Trash2 } from "lucide-react";
 import type { CellUIState, ColumnDef, UploadedDoc } from "@/types/models";
 import { GridCell } from "./Cell";
 import { CellDetailDrawer } from "./CellDetailDrawer";
@@ -50,15 +50,17 @@ type Props = {
   cols: ColumnDef[];
   getCell: (rowId: string, colId: string) => CellUIState | undefined;
   onRemoveColumn: (colId: string) => void;
+  onRemoveRow: (rowId: string) => void;
 };
 
-export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
+export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props) {
   const gridOuterRef = useRef<HTMLDivElement>(null);
   const gridScrollRef = useRef<HTMLDivElement>(null);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
   const [gridRect, setGridRect] = useState<DOMRect | null>(null);
   const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [confirmRowId, setConfirmRowId] = useState<string | null>(null);
 
   const closeOverlay = useCallback(() => {
     setExpandedKey(null);
@@ -93,17 +95,18 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
     [closeOverlay],
   );
 
-  // Esc: detail first, then overlay
+  // Esc: detail first, then overlay, then row-confirm
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (detailKey) setDetailKey(null);
+        if (confirmRowId) setConfirmRowId(null);
+        else if (detailKey) setDetailKey(null);
         else if (expandedKey) closeOverlay();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [detailKey, expandedKey, closeOverlay]);
+  }, [detailKey, expandedKey, closeOverlay, confirmRowId]);
 
   // Click outside overlay closes it (approved data-cell-trigger / data-cell-overlay)
   useEffect(() => {
@@ -146,7 +149,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
   if (cols.length === 0) {
     return (
       <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div ref={gridScrollRef} className="max-h-[560px] overflow-auto overscroll-contain">
+        <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="bg-zinc-900 text-white">
@@ -161,8 +164,9 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
             <tbody>
               {rows.map((r, rowIdx) => {
                 const isLastRow = rowIdx === rows.length - 1;
+                const isConfirming = confirmRowId === r.id;
                 return (
-                  <tr key={r.id} className="border-t border-zinc-200">
+                  <tr key={r.id} className="group border-t border-zinc-200">
                     <td
                       className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
                       title={docTooltip(r)}
@@ -171,10 +175,43 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
                         <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
                         <div className="min-w-0 flex-1">
                           <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
-                          <div className="mt-1">
-                            <DocStatus status={r.status} />
-                          </div>
+                          {isConfirming ? (
+                            <div className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5">
+                              <p className="text-[11px] font-medium leading-tight text-amber-800">Remove this file?</p>
+                              <div className="mt-1.5 flex gap-1.5">
+                                <button
+                                  onClick={() => {
+                                    onRemoveRow(r.id);
+                                    setConfirmRowId(null);
+                                  }}
+                                  className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  onClick={() => setConfirmRowId(null)}
+                                  className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="mt-1">
+                              <DocStatus status={r.status} />
+                            </div>
+                          )}
                         </div>
+                        {!isConfirming && (
+                          <button
+                            onClick={() => setConfirmRowId(r.id)}
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-300 opacity-0 transition-opacity hover:bg-zinc-100 hover:text-red-600 focus:opacity-100 focus:outline-none focus:ring-1 focus:ring-zinc-300 group-hover:opacity-100"
+                            aria-label={`Remove document ${r.filename}`}
+                            title="Remove document"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td className={`px-2.5 py-2 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
@@ -206,7 +243,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
   return (
     <>
       <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-        <div ref={gridScrollRef} className="max-h-[560px] overflow-auto overscroll-contain">
+        <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
           <div
             className="min-w-max bg-zinc-200"
             style={{ display: "grid", gridTemplateColumns: `200px repeat(${cols.length}, 320px)`, gap: "1px" }}
@@ -237,20 +274,54 @@ export function Grid({ rows, cols, getCell, onRemoveColumn }: Props) {
             {/* Rows — compact 48px min, tighter p-2, Hebbia thin borders */}
             {rows.map((row, rowIdx) => {
               const isLastRow = rowIdx === rows.length - 1;
+              const isConfirming = confirmRowId === row.id;
               return (
                 <Fragment key={`row-${row.id}`}>
                   {/* Document cell — sticky, tooltip only (no expansion per Q5) */}
                   <div
-                    className={`sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                    className={`group sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
                     title={docTooltip(row)}
                   >
                     <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{row.filename}</div>
-                      <div className="mt-1">
-                        <DocStatus status={row.status} />
-                      </div>
+                      {isConfirming ? (
+                        <div className="mt-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5">
+                          <p className="text-[11px] font-medium leading-tight text-amber-800">Remove this file?</p>
+                          <div className="mt-1.5 flex gap-1.5">
+                            <button
+                              onClick={() => {
+                                onRemoveRow(row.id);
+                                setConfirmRowId(null);
+                              }}
+                              className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => setConfirmRowId(null)}
+                              className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-1">
+                          <DocStatus status={row.status} />
+                        </div>
+                      )}
                     </div>
+                    {!isConfirming && (
+                      <button
+                        onClick={() => setConfirmRowId(row.id)}
+                        className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-300 opacity-0 transition-opacity hover:bg-zinc-100 hover:text-red-600 focus:opacity-100 focus:outline-none focus:ring-1 focus:ring-zinc-300 group-hover:opacity-100"
+                        aria-label={`Remove document ${row.filename}`}
+                        title="Remove document"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                    )}
                   </div>
                   {cols.map((col, colIdx) => {
                     const key = cellKey(row.id, col.id);

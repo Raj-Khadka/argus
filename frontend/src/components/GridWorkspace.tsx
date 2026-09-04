@@ -11,6 +11,9 @@ import {
   AlertTriangle,
   FilePlus,
   TableProperties,
+  CheckCircle2,
+  Clock3,
+  AlertCircle,
 } from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
@@ -24,6 +27,8 @@ const QUICK_CHIPS: { label: string; question: string }[] = [
   { label: "CAR", question: "What is the capital adequacy ratio (CAR)?" },
   { label: "Net Profit", question: "What was the net profit for the period?" },
   { label: "Risk Factors", question: "What are the primary risk factors disclosed?" },
+  { label: "Total Income", question: "What is the total income for the most recent and prior reporting periods?" },
+  { label: "Quarterly Comparison", question: "Compare total revenue from operations and net profit between the current quarter and the same quarter last year." },
 ];
 
 const CHIP_PALETTE: Record<string, string> = {
@@ -31,6 +36,8 @@ const CHIP_PALETTE: Record<string, string> = {
   CAR: "bg-violet-50 text-violet-700 hover:bg-violet-100",
   "Net Profit": "bg-amber-50 text-amber-800 hover:bg-amber-100",
   "Risk Factors": "bg-teal-50 text-teal-700 hover:bg-teal-100",
+  "Total Income": "bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+  "Quarterly Comparison": "bg-rose-50 text-rose-700 hover:bg-rose-100",
 };
 
 const SAMPLE_DOC: UploadedDoc = {
@@ -44,7 +51,7 @@ const SAMPLE_DOC: UploadedDoc = {
 const PROJECT_NAME_KEY = "argus:projectName";
 
 export function GridWorkspace() {
-  const { rows, cols, getCell, addColumn, appendRows, removeColumn, clearGrid } = useArgusGrid();
+  const { rows, cols, getCell, addColumn, appendRows, removeColumn, removeRow, clearGrid } = useArgusGrid();
   const [questionDraft, setQuestionDraft] = useState("");
   const [sampleAdded, setSampleAdded] = useState(false);
   const [projectName, setProjectName] = useState("");
@@ -52,6 +59,7 @@ export function GridWorkspace() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadErrors, setUploadErrors] = useState<ValidationError[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatuses, setUploadStatuses] = useState<{ fileName: string; status: "uploading" | "uploaded" | "failed"; detail?: string }[]>([]);
 
   // Hydrate project name from localStorage (Phase 2)
   useEffect(() => {
@@ -98,6 +106,8 @@ export function GridWorkspace() {
     const { valid, errors } = validatePdfFiles(arr);
     setUploadErrors(errors);
     if (valid.length === 0) return;
+    // Per-file visible status (single synchronous request per file — label honestly)
+    setUploadStatuses(valid.map((f) => ({ fileName: f.name, status: "uploading" as const })));
     setIsUploading(true);
     try {
       const settled = await Promise.allSettled(
@@ -115,10 +125,12 @@ export function GridWorkspace() {
               total_pages: res.total_pages ?? null,
               chunk_count: res.chunk_count ?? null,
             };
+            setUploadStatuses((prev) => prev.map((s) => (s.fileName === file.name ? { ...s, status: "uploaded" as const } : s)));
             return doc;
           } catch (e: unknown) {
             const msg = e instanceof Error ? e.message : "Upload failed";
             setUploadErrors((prev) => [...prev, { fileName: file.name, message: msg }]);
+            setUploadStatuses((prev) => prev.map((s) => (s.fileName === file.name ? { ...s, status: "failed" as const, detail: msg } : s)));
             return null;
           }
         })
@@ -250,6 +262,48 @@ export function GridWorkspace() {
         </div>
       )}
 
+      {uploadStatuses.length > 0 && (
+        <div className="mb-4 rounded-lg border border-zinc-200 bg-white px-3 py-2 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-600">Upload status</span>
+            <span className="text-[11px] text-zinc-500">single request per file</span>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {uploadStatuses.map((s) => (
+              <li key={s.fileName} className="flex items-center justify-between gap-3 rounded-md border border-zinc-100 bg-zinc-50/60 px-2.5 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-zinc-800" title={s.fileName}>
+                  {s.fileName}
+                </span>
+                {s.status === "uploading" && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
+                    <Clock3 className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
+                    Uploading…
+                  </span>
+                )}
+                {s.status === "uploaded" && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
+                    <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
+                    Uploaded ✓
+                  </span>
+                )}
+                {s.status === "failed" && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200" title={s.detail ?? "Upload failed"}>
+                    <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+                    Failed ✗
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => setUploadStatuses([])}
+            className="mt-2 text-[11px] font-medium text-zinc-600 underline hover:text-zinc-800"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Single-column layout — left Upload card removed per Phase 1 */}
       <div className="flex min-w-0 flex-col gap-4">
         <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -293,7 +347,7 @@ export function GridWorkspace() {
         </div>
 
         <div className="min-w-0">
-          <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} />
+          <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} onRemoveRow={removeRow} />
         </div>
 
         {/* Legend — compact border-t bar, same content (Q4) */}

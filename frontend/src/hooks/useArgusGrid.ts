@@ -143,6 +143,17 @@ export function useArgusGrid() {
     setCells(new Map());
   }, []);
 
+  const removeRow = useCallback((rowId: string) => {
+    setRows((prev) => prev.filter((r) => r.id !== rowId));
+    setCells((prev) => {
+      const n = new Map(prev);
+      for (const k of n.keys()) {
+        if (k.startsWith(`${rowId}::`)) n.delete(k);
+      }
+      return n;
+    });
+  }, []);
+
   return {
     rows,
     cols,
@@ -151,6 +162,7 @@ export function useArgusGrid() {
     addColumn,
     appendRows,
     removeColumn,
+    removeRow,
     clearGrid,
     setRows,
     setCols,

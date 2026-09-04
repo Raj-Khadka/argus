@@ -98,3 +98,12 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
+
+/* Grid horizontal scrollbar visually hidden but scrollable — scoped only to grid container */
+.argus-grid-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.argus-grid-scroll::-webkit-scrollbar {
+  display: none;
+}
