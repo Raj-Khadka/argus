@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Clock3,
   AlertCircle,
+  X,
 } from "lucide-react";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
@@ -60,6 +61,16 @@ export function GridWorkspace() {
   const [uploadErrors, setUploadErrors] = useState<ValidationError[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatuses, setUploadStatuses] = useState<{ fileName: string; status: "uploading" | "uploaded" | "failed"; detail?: string }[]>([]);
+  const uploadTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  // Cleanup pending auto-dismiss timers on unmount (avoids set-state-after-unmount)
+  useEffect(() => {
+    const timers = uploadTimersRef.current;
+    return () => {
+      for (const t of timers.values()) clearTimeout(t);
+      timers.clear();
+    };
+  }, []);
 
   // Hydrate project name from localStorage (Phase 2)
   useEffect(() => {
@@ -101,12 +112,31 @@ export function GridWorkspace() {
     setSampleAdded(true);
   };
 
+  const dismissUploadStatus = (fileName: string) => {
+    const t = uploadTimersRef.current.get(fileName);
+    if (t) {
+      clearTimeout(t);
+      uploadTimersRef.current.delete(fileName);
+    }
+    setUploadStatuses((prev) => prev.filter((s) => s.fileName !== fileName));
+  };
+
+  const clearAllUploadStatuses = () => {
+    for (const t of uploadTimersRef.current.values()) clearTimeout(t);
+    uploadTimersRef.current.clear();
+    setUploadStatuses([]);
+  };
+
   const handleFiles = async (files: FileList | File[]) => {
     const arr = Array.from(files);
     const { valid, errors } = validatePdfFiles(arr);
     setUploadErrors(errors);
     if (valid.length === 0) return;
-    // Per-file visible status (single synchronous request per file — label honestly)
+    // Clear any pending auto-dismiss timers from previous batch
+    for (const t of uploadTimersRef.current.values()) clearTimeout(t);
+    uploadTimersRef.current.clear();
+    // Per-file visible status — single synchronous request per file (honest label)
+    // During the request we show indeterminate "Chunking…" since backend exposes chunk_count only on completion.
     setUploadStatuses(valid.map((f) => ({ fileName: f.name, status: "uploading" as const })));
     setIsUploading(true);
     try {
@@ -126,6 +156,15 @@ export function GridWorkspace() {
               chunk_count: res.chunk_count ?? null,
             };
             setUploadStatuses((prev) => prev.map((s) => (s.fileName === file.name ? { ...s, status: "uploaded" as const } : s)));
+            // Auto-dismiss success after 4s; failed stays until manual dismiss.
+            // Store per-file timer so manual dismiss can clear it and avoid double-clear.
+            const existing = uploadTimersRef.current.get(file.name);
+            if (existing) clearTimeout(existing);
+            const timer = setTimeout(() => {
+              uploadTimersRef.current.delete(file.name);
+              setUploadStatuses((prev) => prev.filter((s) => s.fileName !== file.name));
+            }, 4000);
+            uploadTimersRef.current.set(file.name, timer);
             return doc;
           } catch (e: unknown) {
             const msg = e instanceof Error ? e.message : "Upload failed";
@@ -274,32 +313,42 @@ export function GridWorkspace() {
                 <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-zinc-800" title={s.fileName}>
                   {s.fileName}
                 </span>
-                {s.status === "uploading" && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
-                    <Clock3 className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
-                    Uploading…
-                  </span>
-                )}
-                {s.status === "uploaded" && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
-                    <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
-                    Uploaded ✓
-                  </span>
-                )}
-                {s.status === "failed" && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200" title={s.detail ?? "Upload failed"}>
-                    <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
-                    Failed ✗
-                  </span>
-                )}
+                <span className="inline-flex shrink-0 items-center gap-1.5">
+                  {s.status === "uploading" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
+                      <Clock3 className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
+                      Chunking…
+                    </span>
+                  )}
+                  {s.status === "uploaded" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
+                      Uploaded ✓
+                    </span>
+                  )}
+                  {s.status === "failed" && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200" title={s.detail ?? "Upload failed"}>
+                      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+                      Failed ✗
+                    </span>
+                  )}
+                  <button
+                    onClick={() => dismissUploadStatus(s.fileName)}
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-200 hover:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                    aria-label={`Dismiss status for ${s.fileName}`}
+                    title="Dismiss"
+                  >
+                    <X className="h-3 w-3" aria-hidden />
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
           <button
-            onClick={() => setUploadStatuses([])}
+            onClick={clearAllUploadStatuses}
             className="mt-2 text-[11px] font-medium text-zinc-600 underline hover:text-zinc-800"
           >
-            Dismiss
+            Dismiss all
           </button>
         </div>
       )}
