@@ -30,12 +30,12 @@ const QUICK_CHIPS: { label: string; question: string }[] = [
 ];
 
 const CHIP_PALETTE: Record<string, string> = {
-  "Consolidated Revenue": "bg-blue-50 text-blue-700 hover:bg-blue-100",
-  CAR: "bg-violet-50 text-violet-700 hover:bg-violet-100",
-  "Net Profit": "bg-amber-50 text-amber-800 hover:bg-amber-100",
-  "Risk Factors": "bg-teal-50 text-teal-700 hover:bg-teal-100",
-  "Total Income": "bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
-  "Quarterly Comparison": "bg-rose-50 text-rose-700 hover:bg-rose-100",
+  "Consolidated Revenue": "bg-[#ECEEFF] text-[#182FBA] hover:bg-[#DCE0FF] transition-colors",
+  CAR: "bg-[#FFECE4] text-[#B64300] hover:bg-[#FFD8C4] transition-colors",
+  "Net Profit": "bg-[#FAEDFF] text-[#7F4BAC] hover:bg-[#EED2FF] transition-colors",
+  "Risk Factors": "bg-[#FFECEC] text-[#D50000] hover:bg-[#FFD2D2] transition-colors",
+  "Total Income": "bg-[#EEFDFA] text-[#007A6F] hover:bg-[#D6F5EF] transition-colors",
+  "Quarterly Comparison": "bg-[#E7F3FA] text-[#006FA0] hover:bg-[#CCE6F5] transition-colors",
 };
 
 const SAMPLE_DOC: UploadedDoc = {
