@@ -44,7 +44,7 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
       role="status"
       aria-live="polite"
       aria-label="Uploads"
-      className="fixed bottom-4 right-4 z-40 flex max-h-[min(420px,calc(100vh-32px))] w-[320px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_12px_32px_rgba(0,0,0,0.16)]"
+      className="fixed bottom-4 right-4 z-40 flex max-h-[min(420px,calc(100vh-32px))] w-[320px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[12px] border border-[#ebebeb] bg-white shadow-[0_2px_2px_rgba(0,0,0,0.04),0_8px_16px_-4px_rgba(0,0,0,0.08)]"
     >
       {/* Header — click toggles collapse */}
       <button
@@ -52,15 +52,15 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
         aria-controls="upload-tray-list"
-        className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-zinc-50/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-900 focus-visible:ring-inset"
+        className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-[#fafafa]/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#0070f3] focus-visible:ring-inset"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Uploads</span>
+        <span className="text-[11px] font-medium uppercase tracking-widest text-[#171717]">Uploads</span>
         <span className="inline-flex items-center gap-2">
-          <span className="text-[11px] font-medium text-zinc-500">
+          <span className="text-[11px] font-normal leading-4 text-[#8f8f8f]">
             {items.length} file{items.length !== 1 ? "s" : ""}
           </span>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform ${collapsed ? "-rotate-90" : "rotate-0"}`}
+            className={`h-4 w-4 shrink-0 text-[#8f8f8f] transition-transform ${collapsed ? "-rotate-90" : "rotate-0"}`}
             aria-hidden
           />
         </span>
@@ -69,20 +69,20 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
       {/* Body — dense list, hairline dividers, no per-row card/border */}
       <ul
         id="upload-tray-list"
-        className={`${collapsed ? "hidden" : "flex"} max-h-[260px] flex-1 flex-col overflow-auto overscroll-contain divide-y divide-zinc-100 border-t border-zinc-100`}
+        className={`${collapsed ? "hidden" : "flex"} max-h-[260px] flex-1 flex-col overflow-auto overscroll-contain divide-y divide-[#ebebeb] border-t border-[#ebebeb]`}
       >
         {items.map((item) => (
           <li
             key={item.fileName}
             className="flex items-center gap-2.5 px-3 py-2.5"
           >
-            <FileText className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
+            <FileText className="h-4 w-4 shrink-0 text-[#8f8f8f]" aria-hidden />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[12px] font-medium leading-4 text-zinc-800" title={item.fileName}>
+              <div className="truncate text-[12px] font-medium leading-4 text-[#171717]" title={item.fileName}>
                 {item.fileName}
               </div>
               <div
-                className={`truncate text-[11px] leading-4 ${
+                className={`truncate text-[11px] font-normal leading-4 ${
                   item.status === "uploading"
                     ? "text-amber-700"
                     : item.status === "uploaded"
@@ -108,7 +108,7 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
                     e.stopPropagation();
                     onDismiss(item.fileName);
                   }}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#8f8f8f] hover:bg-[#fafafa] hover:text-[#4d4d4d] focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                   aria-label={`Dismiss ${item.fileName}`}
                   title="Dismiss"
                 >
@@ -121,11 +121,11 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
       </ul>
 
       {/* Footer — always visible when tray has entries, not hidden behind collapse */}
-      <div className="flex shrink-0 justify-end border-t border-zinc-100 px-3 py-2">
+      <div className="flex shrink-0 justify-end border-t border-[#ebebeb] px-3 py-2">
         <button
           type="button"
           onClick={onDismissAll}
-          className="text-[11px] font-medium text-zinc-600 underline hover:text-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+          className="text-[11px] font-medium leading-4 text-[#4d4d4d] underline hover:text-[#171717] focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
         >
           Dismiss all
         </button>

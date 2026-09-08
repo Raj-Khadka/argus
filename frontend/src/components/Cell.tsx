@@ -34,11 +34,11 @@ function ExpandedActions({
     onOpenDetail?.();
   };
   return (
-    <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5">
+    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#ebebeb] pt-2.5">
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+        className="inline-flex items-center gap-1 rounded-[6px] border border-[#ebebeb] bg-white px-2 py-1 text-[11px] font-medium leading-4 text-[#171717] hover:bg-[#fafafa] hover:text-[#171717] focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
         aria-label={copied ? "Copied" : "Copy answer"}
         title={copied ? "Copied" : "Copy"}
       >
@@ -48,7 +48,7 @@ function ExpandedActions({
       <button
         type="button"
         onClick={handleDetail}
-        className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
+        className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#171717] px-2.5 py-1 text-[11px] font-medium leading-4 text-white hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1"
         aria-label="View cell detail"
         title="View cell detail"
       >
@@ -63,13 +63,13 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
   if (!state || state.status === "queued") {
     return (
       <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2">
-        <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
-          <Clock3 className="h-3 w-3 text-zinc-400" aria-hidden />
+        <div className="flex items-center gap-1.5 text-[12px] font-normal leading-4 text-[#8f8f8f]">
+          <Clock3 className="h-3 w-3 text-[#8f8f8f]" aria-hidden />
           Queued
         </div>
         <div className="space-y-1.5">
-          <div className="h-2 w-full animate-pulse rounded bg-zinc-100" />
-          <div className="h-2 w-4/5 animate-pulse rounded bg-zinc-100" />
+          <div className="h-2 w-full animate-pulse rounded bg-[#f2f2f2]" />
+          <div className="h-2 w-4/5 animate-pulse rounded bg-[#f2f2f2]" />
         </div>
       </div>
     );
@@ -80,13 +80,13 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     const Icon = state.status === "retrieving" ? Search : FileText;
     return (
       <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2" aria-live="polite">
-        <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-600">
-          <Icon className="h-3 w-3 text-zinc-500" aria-hidden />
+        <div className="flex items-center gap-1.5 text-[12px] font-normal leading-4 text-[#4d4d4d]">
+          <Icon className="h-3 w-3 text-[#8f8f8f]" aria-hidden />
           {label}
-          <span className="font-normal text-zinc-500">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
-          <span className="ml-1 inline-flex h-3 w-3 animate-spin rounded-full border border-zinc-300 border-t-zinc-600" aria-hidden />
+          <span className="font-normal text-[#8f8f8f]">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
+          <span className="ml-1 inline-flex h-3 w-3 animate-spin rounded-full border border-[#ebebeb] border-t-[#4d4d4d]" aria-hidden />
         </div>
-        <div className="h-2 w-full animate-pulse rounded bg-zinc-100" />
+        <div className="h-2 w-full animate-pulse rounded bg-[#f2f2f2]" />
       </div>
     );
   }
@@ -113,23 +113,23 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
 
   const cell = state.cell;
   if (!cell) {
-    return <div className="p-2.5 text-[13px] text-zinc-500">No data</div>;
+    return <div className="p-2.5 text-[13px] font-normal leading-5 text-[#8f8f8f]">No data</div>;
   }
 
   if (cell.status === "blocked") {
     const part = cell.parts[0];
     const answer = part?.answer ?? "not enough information";
     return (
-      <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-zinc-50 p-2">
+      <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-[#fafafa] p-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
             <Ban className="h-3.5 w-3.5" aria-hidden />
             Blocked
           </span>
           <Badge confidence="blocked" />
         </div>
-        <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] italic leading-5 text-zinc-500`}>{answer}</p>
-        <span className={`${isExpanded ? "" : "line-clamp-2"} text-[11px] text-zinc-500`}>
+        <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}>{answer}</p>
+        <span className={`${isExpanded ? "" : "line-clamp-2"} text-[11px] font-normal leading-4 text-[#8f8f8f]`}>
           No citing chunks — “not enough information” per guardrail
         </span>
         {isExpanded && <ExpandedActions text={answer} onOpenDetail={onOpenDetail} />}
@@ -144,27 +144,27 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
       {cell.parts.map((part, idx) => {
         const isBlockedPart = part.confidence === "blocked";
         return (
-          <div key={idx} className={idx > 0 ? "border-t border-zinc-100 pt-2.5" : ""}>
+          <div key={idx} className={idx > 0 ? "border-t border-[#ebebeb] pt-2.5" : ""}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium uppercase tracking-widest text-zinc-500">
+              <span className="text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
                 {cell.parts.length > 1 ? `Part ${idx + 1}` : "Answer"}
               </span>
               <Badge confidence={part.confidence} />
             </div>
             {isBlockedPart ? (
-              <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] italic leading-5 text-zinc-500`}>{part.answer}</p>
+              <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}>{part.answer}</p>
             ) : (
-              <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] leading-5 text-zinc-900`}>{part.answer}</p>
+              <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal leading-5 text-[#171717]`}>{part.answer}</p>
             )}
             {part.citations.length > 0 && !isBlockedPart && (
-              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-zinc-700 shadow-sm">
-                <FileText className="h-3 w-3 shrink-0 text-zinc-500" aria-hidden />
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#ebebeb] bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-[#171717]">
+                <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
                 <span>
                   {part.citations.length} {part.citations.length === 1 ? "citation" : "citations"}
                 </span>
-                <span className="h-3 w-px bg-zinc-200" aria-hidden />
-                <span className="inline-flex items-center gap-1 text-zinc-600">
-                  <FileText className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden />
+                <span className="h-3 w-px bg-[#ebebeb]" aria-hidden />
+                <span className="inline-flex items-center gap-1 text-[#4d4d4d]">
+                  <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
                   p. {part.citations.map((c) => c.page_number).join(", ")}
                 </span>
               </span>

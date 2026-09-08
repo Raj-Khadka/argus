@@ -185,25 +185,25 @@ export function GridWorkspace() {
   return (
     <>
       <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
-        <header className="mb-4 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-4 flex flex-col gap-4 border-b border-[#ebebeb] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-[23px] font-semibold tracking-tight text-zinc-900">Argus</h1>
-            <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white">
+            <h1 className="text-[20px] font-semibold tracking-[-0.4px] leading-7 text-[#171717]">Argus</h1>
+            <span className="rounded-[6px] bg-[#171717] px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-white">
               Grid Workspace
             </span>
           </div>
-          <p className="mt-1.5 max-w-xl text-[13px] leading-5 text-zinc-600">
+          <p className="mt-1.5 max-w-xl text-[14px] font-normal leading-5 text-[#4d4d4d]">
             Upload filings, ask questions, verify with citations.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[12px] text-zinc-500">
+          <span className="text-[12px] font-normal leading-4 text-[#8f8f8f]">
             {rows.length} doc{rows.length !== 1 ? "s" : ""} · {cols.length} question{cols.length !== 1 ? "s" : ""}
           </span>
           <button
             onClick={clearGrid}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-600 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden />
             Clear grid
@@ -214,7 +214,7 @@ export function GridWorkspace() {
       {/* Project name row + header actions — matches reference image second row */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-0">
-          <TableProperties className="h-4 w-4 shrink-0 text-[#4f46e5]" aria-hidden />
+          <TableProperties className="h-4 w-4 shrink-0 text-[#8f8f8f]" aria-hidden />
           <input
             value={projectName}
             onChange={(e) => {
@@ -241,8 +241,8 @@ export function GridWorkspace() {
             }}
             placeholder="Name your Project"
             aria-label="Project name"
-            className={`w-full max-w-[320px] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] font-medium placeholder:text-zinc-400 focus:border-zinc-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900/10 ${
-              projectHydrated && projectName ? "text-zinc-900" : "text-zinc-900 placeholder:text-zinc-400"
+            className={`w-full max-w-[320px] rounded-[6px] border border-transparent bg-transparent px-2 py-1 text-[14px] font-normal placeholder:text-[#a1a1a1] focus:border-[#ebebeb] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10 ${
+              projectHydrated && projectName ? "text-[#171717]" : "text-[#171717] placeholder:text-[#a1a1a1]"
             }`}
           />
         </div>
@@ -251,7 +251,7 @@ export function GridWorkspace() {
             <button
               onClick={handleAddSample}
               disabled={rows.some((r) => r.id === SAMPLE_DOC.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add sample doc
@@ -261,7 +261,7 @@ export function GridWorkspace() {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 shadow-sm hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-100"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2]"
             >
               <FilePlus className="h-3.5 w-3.5" aria-hidden />
               {isUploading ? "Uploading…" : "Add Documents"}
@@ -282,8 +282,8 @@ export function GridWorkspace() {
       </div>
 
       {uploadErrors.length > 0 && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-          <ul className="list-disc pl-4 text-[12px] leading-5 text-amber-800">
+        <div className="mb-4 rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2">
+          <ul className="list-disc pl-4 text-[12px] font-normal leading-5 text-amber-800">
             {uploadErrors.map((err) => (
               <li key={err.fileName}>
                 <span className="font-medium">{err.fileName}</span>: {err.message}
@@ -292,7 +292,7 @@ export function GridWorkspace() {
           </ul>
           <button
             onClick={() => setUploadErrors([])}
-            className="mt-2 text-[11px] font-medium text-amber-800 underline hover:text-amber-900"
+            className="mt-2 text-[11px] font-medium leading-4 text-amber-800 underline hover:text-amber-900"
           >
             Dismiss
           </button>
@@ -303,8 +303,8 @@ export function GridWorkspace() {
 
       {/* Single-column layout — left Upload card removed per Phase 1 */}
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-          <label className="block text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Add a question as a new column</label>
+        <div className="rounded-[12px] border border-[#ebebeb] bg-white p-4">
+          <label className="block text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Add a question as a new column</label>
           <div className="mt-3 flex gap-2">
             <input
               value={questionDraft}
@@ -316,18 +316,18 @@ export function GridWorkspace() {
                 }
               }}
               placeholder="e.g. What was consolidated revenue growth YoY?"
-              className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-[13px] text-zinc-900 placeholder:text-zinc-500 shadow-sm focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+              className="flex-1 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
             />
             <button
               onClick={handleAddColumn}
               disabled={!questionDraft.trim()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13px] font-medium text-white shadow-sm hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-zinc-300"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#171717] px-5 py-2.5 text-[14px] font-medium leading-5 text-white hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
               <Plus className="h-4 w-4" aria-hidden />
               Add column
             </button>
           </div>
-          <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+          <p className="mt-2 text-[12px] font-normal leading-4 text-[#8f8f8f]">
             One question creates a new column — answered for every document at once. Try an unanswerable question to see <em>Blocked</em> vs <em>Error</em>.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -335,7 +335,7 @@ export function GridWorkspace() {
               <button
                 key={label}
                 onClick={() => setQuestionDraft(question)}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${CHIP_PALETTE[label] ?? "bg-zinc-50 text-zinc-700"}`}
+                className={`rounded-[64px] border border-transparent px-3 py-1.5 text-[12px] font-medium leading-4 focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 ${CHIP_PALETTE[label] ?? "bg-[#f2f2f2] text-[#171717]"}`}
               >
                 {label}
               </button>
@@ -348,8 +348,8 @@ export function GridWorkspace() {
         </div>
 
         {/* Legend — compact border-t bar, same content (Q4) */}
-        <div className="border-t border-zinc-200 pt-3">
-          <div className="text-[11px] font-semibold uppercase tracking-widest text-zinc-700">Legend</div>
+        <div className="border-t border-[#ebebeb] pt-3">
+          <div className="text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Legend</div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
             <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> High
@@ -368,7 +368,7 @@ export function GridWorkspace() {
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Error
             </span>
           </div>
-          <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+          <p className="mt-2 text-[12px] font-normal leading-4 text-[#8f8f8f]">
             <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct, never conflated.
           </p>
         </div>

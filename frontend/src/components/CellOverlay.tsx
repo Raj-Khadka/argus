@@ -63,7 +63,7 @@ export function CellOverlay({ anchorRect, gridRect, onClose, children }: Props) 
     <div
       data-cell-overlay=""
       style={style}
-      className="overflow-auto overscroll-contain rounded-lg border border-zinc-200 bg-white shadow-[0_12px_32px_rgba(0,0,0,0.16)]"
+      className="overflow-auto overscroll-contain rounded-[12px] border border-[#ebebeb] bg-white shadow-[0_2px_2px_rgba(0,0,0,0.04),0_8px_16px_-4px_rgba(0,0,0,0.08)]"
       onClick={(e) => e.stopPropagation()}
       role="dialog"
       aria-modal="false"

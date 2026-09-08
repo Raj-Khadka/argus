@@ -141,10 +141,10 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
 
   if (rows.length === 0) {
     return (
-      <div className="flex min-h-[120px] items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50/40 p-8 text-center shadow-sm">
+      <div className="flex min-h-[120px] items-center justify-center rounded-[12px] border border-dashed border-[#ebebeb] bg-[#fafafa]/40 p-8 text-center">
         <div>
-          <p className="text-[13px] font-medium text-zinc-800">No documents yet</p>
-          <p className="mt-1 text-[12px] leading-5 text-zinc-500">Upload a PDF or add the sample doc to create rows.</p>
+          <p className="text-[13px] font-semibold tracking-[-0.4px] text-[#171717]">No documents yet</p>
+          <p className="mt-1 text-[12px] font-normal leading-5 text-[#8f8f8f]">Upload a PDF or add the sample doc to create rows.</p>
         </div>
       </div>
     );
@@ -153,15 +153,15 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
   if (cols.length === 0) {
     return (
       <>
-        <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+        <div ref={gridOuterRef} className="isolate overflow-hidden rounded-[12px] border border-[#ebebeb] bg-white">
           <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-zinc-900 text-white">
-                  <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-xl bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest shadow-[4px_0_12px_rgba(0,0,0,0.12)]">
+                <tr className="bg-[#171717] text-white">
+                  <th className="sticky left-0 top-0 z-20 w-[200px] rounded-tl-[12px] bg-[#171717] px-2.5 py-2 text-[11px] font-medium uppercase tracking-widest">
                     Document
                   </th>
-                  <th className="sticky top-0 z-10 rounded-tr-xl px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                  <th className="sticky top-0 z-10 rounded-tr-[12px] px-2.5 py-2 text-left text-[11px] font-medium uppercase tracking-widest text-white/60">
                     No questions yet
                   </th>
                 </tr>
@@ -170,15 +170,15 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                 {rows.map((r, rowIdx) => {
                   const isLastRow = rowIdx === rows.length - 1;
                   return (
-                    <tr key={r.id} className="border-t border-zinc-200">
+                    <tr key={r.id} className="border-t border-[#ebebeb]">
                       <td
-                        className={`sticky left-0 z-10 w-[200px] border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                        className={`sticky left-0 z-10 w-[200px] border-r border-[#ebebeb] bg-white px-2.5 py-2 ${isLastRow ? "rounded-bl-[12px]" : ""}`}
                         title={docTooltip(r)}
                       >
                         <div className="flex items-start gap-2">
-                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
+                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8f8f8f]" aria-hidden />
                           <div className="min-w-0 flex-1">
-                            <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{r.filename}</div>
+                            <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-[#171717]">{r.filename}</div>
                             <div className="mt-1">
                               <DocStatus status={r.status} />
                             </div>
@@ -190,7 +190,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                               closeOverlay();
                               setDeleteTarget(r);
                             }}
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[#8f8f8f] hover:bg-[#fafafa] hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                             aria-label={`Remove document ${r.filename}`}
                             title="Remove document"
                           >
@@ -198,7 +198,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                           </button>
                         </div>
                       </td>
-                      <td className={`px-2.5 py-2 text-[12px] text-zinc-500 ${isLastRow ? "rounded-br-xl" : ""}`}>Add a question above to populate cells.</td>
+                      <td className={`px-2.5 py-2 text-[12px] font-normal text-[#8f8f8f] ${isLastRow ? "rounded-br-[12px]" : ""}`}>Add a question above to populate cells.</td>
                     </tr>
                   );
                 })}
@@ -236,26 +236,26 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
 
   return (
     <>
-      <div ref={gridOuterRef} className="isolate overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div ref={gridOuterRef} className="isolate overflow-hidden rounded-[12px] border border-[#ebebeb] bg-white">
         <div ref={gridScrollRef} className="argus-grid-scroll max-h-[560px] overflow-auto overscroll-contain">
           <div
-            className="min-w-max bg-zinc-200"
+            className="min-w-max bg-[#ebebeb]"
             style={{ display: "grid", gridTemplateColumns: `200px repeat(${cols.length}, 320px)`, gap: "1px" }}
           >
             {/* Header — sticky, compact py-2 for Hebbia density */}
-            <div className="sticky left-0 top-0 z-30 rounded-tl-xl border-r border-zinc-800 bg-zinc-900 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-widest text-white shadow-[4px_0_12px_rgba(0,0,0,0.18)]">
+            <div className="sticky left-0 top-0 z-30 rounded-tl-[12px] border-r border-white/10 bg-[#171717] px-2.5 py-2 text-[11px] font-medium uppercase tracking-widest text-white">
               Document
             </div>
             {cols.map((c, idx) => (
               <div
                 key={c.id}
-                className={`sticky top-0 z-20 bg-zinc-900 px-2.5 py-2 ${idx === cols.length - 1 ? "rounded-tr-xl" : ""}`}
+                className={`sticky top-0 z-20 bg-[#171717] px-2.5 py-2 ${idx === cols.length - 1 ? "rounded-tr-[12px]" : ""}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="line-clamp-3 text-[12px] font-medium leading-4 text-white">{c.question}</span>
                   <button
                     onClick={() => onRemoveColumn(c.id)}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-white focus:outline-none focus:ring-1 focus:ring-white/20"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[#8f8f8f] hover:bg-white/10 hover:text-white focus:outline-none focus:ring-1 focus:ring-white/20"
                     aria-label={`Remove question ${c.question}`}
                     title="Remove column"
                   >
@@ -272,12 +272,12 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                 <Fragment key={`row-${row.id}`}>
                   {/* Document cell — sticky, tooltip only (no expansion per Q5) */}
                   <div
-                    className={`sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-zinc-200 bg-white px-2.5 py-2 shadow-[4px_0_12px_rgba(0,0,0,0.06)] ${isLastRow ? "rounded-bl-xl" : ""}`}
+                    className={`sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-[#ebebeb] bg-white px-2.5 py-2 ${isLastRow ? "rounded-bl-[12px]" : ""}`}
                     title={docTooltip(row)}
                   >
-                    <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden />
+                    <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8f8f8f]" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-zinc-900">{row.filename}</div>
+                      <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-[#171717]">{row.filename}</div>
                       <div className="mt-1">
                         <DocStatus status={row.status} />
                       </div>
@@ -289,7 +289,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                         closeOverlay();
                         setDeleteTarget(row);
                       }}
-                      className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-zinc-300"
+                      className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[#8f8f8f] hover:bg-[#fafafa] hover:text-red-600 focus:outline-none focus:ring-1 focus:ring-[#0070f3]"
                       aria-label={`Remove document ${row.filename}`}
                       title="Remove document"
                     >
@@ -301,7 +301,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                     const state = getCell(row.id, col.id);
                     const isExpanded = expandedKey === key;
                     const isLastCol = colIdx === cols.length - 1;
-                    const cornerClass = isLastRow && isLastCol ? "rounded-br-xl" : "";
+                    const cornerClass = isLastRow && isLastCol ? "rounded-br-[12px]" : "";
                     return (
                       <div
                         key={key}
@@ -316,7 +316,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                             toggleCell(key, e.currentTarget as HTMLElement);
                           }
                         }}
-                        className={`relative flex min-h-[48px] cursor-pointer flex-col bg-white hover:bg-zinc-50/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-300 ${cornerClass} ${isExpanded ? "ring-1 ring-inset ring-zinc-900/10" : ""}`}
+                        className={`relative flex min-h-[48px] cursor-pointer flex-col bg-white hover:bg-[#fafafa]/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#0070f3] ${cornerClass} ${isExpanded ? "ring-1 ring-inset ring-[#171717]/10" : ""}`}
                       >
                         <GridCell state={state} isExpanded={false} />
                       </div>

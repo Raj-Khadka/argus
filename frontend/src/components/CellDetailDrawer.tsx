@@ -116,7 +116,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
       {/* Backdrop — dim + click to close (standard overlay pattern) */}
       <div
         data-drawer-backdrop=""
-        className={`absolute inset-0 bg-zinc-900/40 backdrop-blur-[1px] transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 bg-[#171717]/40 backdrop-blur-[1px] transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -126,19 +126,19 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={`Cell detail — ${row.filename} · ${col.question.slice(0, 48)}`}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col overflow-hidden border-l border-zinc-100 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.12)] transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[520px] flex-col overflow-hidden rounded-l-[16px] border-l border-[#ebebeb] bg-white shadow-[0_2px_2px_rgba(0,0,0,0.04),0_8px_16px_-4px_rgba(0,0,0,0.08)] transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "translate-x-full"}`}
         onClick={(e) => e.stopPropagation()}
         data-detail-panel=""
       >
         {/* Header — minimal modern, Hebbia-aligned */}
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-zinc-100 bg-white px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#ebebeb] bg-white px-5 py-4">
           <div className="flex min-w-0 items-start gap-2.5">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-zinc-900">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-[#171717]">
               <Eye className="h-3 w-3 text-white" aria-hidden />
             </span>
             <div className="min-w-0">
-              <div className="text-[12px] font-semibold leading-4 tracking-tight text-zinc-900">Cell detail</div>
-              <div className="mt-1 line-clamp-2 break-words text-[12px] leading-4 text-zinc-500">
+              <div className="text-[12px] font-semibold leading-4 tracking-[-0.4px] text-[#171717]">Cell detail</div>
+              <div className="mt-1 line-clamp-2 break-words text-[12px] font-normal leading-4 text-[#8f8f8f]">
                 {row.filename} · {col.question}
               </div>
             </div>
@@ -146,7 +146,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
           <button
             data-drawer-close=""
             onClick={onClose}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-2"
             aria-label="Close detail drawer"
             title="Close (Esc)"
           >
@@ -155,9 +155,9 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
         </div>
 
         {/* Content — reuses Phase 6 inner layout, restyled chrome only */}
-        <div className="flex-1 overflow-auto overscroll-contain bg-[#fcfcfc] px-5 py-5">
+        <div className="flex-1 overflow-auto overscroll-contain bg-[#fafafa] px-5 py-5">
           {!state || !state.cell ? (
-            <p className="text-[13px] leading-5 text-zinc-500">
+            <p className="text-[13px] font-normal leading-5 text-[#8f8f8f]">
               {state?.status === "error"
                 ? state.error ?? "Query failed."
                 : state?.status === "queued"
@@ -170,35 +170,35 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
             </p>
           ) : state.cell.status === "blocked" ? (
             <div>
-              <p className="text-[13px] italic leading-5 text-zinc-600">
+              <p className="text-[13px] font-normal italic leading-5 text-[#4d4d4d]">
                 {(state.cell as NonNullable<typeof state.cell>).parts[0]?.answer ?? "not enough information"}
               </p>
-              <p className="mt-2 text-[11px] leading-4 text-zinc-500">
+              <p className="mt-2 text-[11px] font-normal leading-4 text-[#8f8f8f]">
                 Blocked — no citing chunks. Faithfulness: {(state.cell as NonNullable<typeof state.cell>).parts[0]?.faithfulness_score ?? "—"} · Confidence: blocked
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               {(state.cell as NonNullable<typeof state.cell>).parts.map((part, idx) => (
-                <div key={idx} className={idx > 0 ? "border-t border-zinc-100 pt-4" : ""}>
+                <div key={idx} className={idx > 0 ? "border-t border-[#ebebeb] pt-4" : ""}>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
+                    <span className="text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
                       {(state.cell as NonNullable<typeof state.cell>).parts.length > 1 ? `Part ${idx + 1}` : "Answer"}
                     </span>
-                    <span className="text-[11px] text-zinc-500">
+                    <span className="text-[11px] font-normal leading-4 text-[#8f8f8f]">
                       confidence {part.confidence} · faithfulness {part.faithfulness_score ?? "—"}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-zinc-900">{part.answer}</p>
+                  <p className="whitespace-pre-wrap break-words text-[13px] font-normal leading-6 text-[#171717]">{part.answer}</p>
                   {part.citations.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {part.citations.map((c) => (
                         <span
                           key={c.chunk_id}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-zinc-100 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 shadow-sm"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#ebebeb] bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-[#171717]"
                           title={c.snippet.slice(0, 280)}
                         >
-                          <FileText className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden />p. {c.page_number} · {c.section_type}
+                          <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />p. {c.page_number} · {c.section_type}
                         </span>
                       ))}
                     </div>
@@ -206,18 +206,18 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                   {part.citations.length > 0 && (
                     <div className="mt-3 space-y-2">
                       {part.citations.map((c) => (
-                        <div key={`${c.chunk_id}-snippet`} className="rounded-lg border border-zinc-100 bg-white px-3 py-2.5 shadow-sm">
-                          <div className="text-[11px] font-medium text-zinc-500">
+                        <div key={`${c.chunk_id}-snippet`} className="rounded-[12px] border border-[#ebebeb] bg-white px-3 py-2.5">
+                          <div className="text-[11px] font-medium leading-4 text-[#8f8f8f]">
                             p. {c.page_number} · {c.section_type} · {c.chunk_id.slice(0, 8)}…
                           </div>
-                          <p className="mt-1 text-[12px] leading-5 text-zinc-700">“{c.snippet}”</p>
+                          <p className="mt-1 text-[12px] font-normal leading-5 text-[#4d4d4d]">“{c.snippet}”</p>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
               ))}
-              <p className="text-[11px] leading-4 text-zinc-500">Detail — citation chips, faithfulness score, and full trace.</p>
+              <p className="text-[11px] font-normal leading-4 text-[#8f8f8f]">Detail — citation chips, faithfulness score, and full trace.</p>
             </div>
           )}
         </div>
