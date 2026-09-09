@@ -189,20 +189,24 @@ export function GridWorkspace() {
         <header className="mb-4 flex flex-col gap-4 border-b border-[#ebebeb] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center justify-center rounded-[10px] bg-[#3E5DFF] px-[10px] py-1 shadow-[inset_0_4px_0_#B3BEFF]">
+            <div
+              className="inline-flex items-center justify-center rounded-[8px] border-2 border-[#384FE3] bg-[#3E5DFF] px-[11px] py-[2px]"
+              style={{ boxShadow: "inset 0 4px 6px #B3BEFF" }}
+            >
               <span
-                className="text-[20px] font-normal leading-none tracking-[-0.4px] text-white"
+                className="text-[15px] font-normal leading-none tracking-[-0.3px] text-white"
                 style={{
                   fontFamily: "var(--font-dm-serif-text)",
-                  WebkitTextStroke: "2px #384FE3",
-                  paintOrder: "stroke fill",
-                  filter: "drop-shadow(0 4px 0 #B3BEFF)",
+                  textShadow: "0 4px 3px #B3BEFF",
                 }}
               >
                 Argus
               </span>
             </div>
-            <span className="font-mono text-[12px] font-medium uppercase leading-4 tracking-[0em] text-[#171717]" style={{ fontFamily: "var(--font-geist-mono)" }}>
+            <span
+              className="text-[12px] font-medium uppercase leading-4 tracking-[0.07em] text-[#171717]"
+              style={{ fontFamily: "var(--font-geist-sans)" }}
+            >
               Grid Workspace
             </span>
           </div>
