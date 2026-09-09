@@ -190,11 +190,11 @@ export function GridWorkspace() {
         <div>
           <div className="flex items-center gap-3">
             <div
-              className="inline-flex items-center justify-center rounded-[8px] border-2 border-[#384FE3] bg-[#3E5DFF] px-[11px] py-[2px]"
+              className="inline-flex items-center justify-center rounded-[4px] border border-[#384FE3] bg-[#3E5DFF] px-[12px] py-[4px]"
               style={{ boxShadow: "inset 0 1px 0px #B3BEFF" }}
             >
               <span
-                className="text-[15px] font-normal leading-none tracking-[-0.3px] text-white"
+                className="text-[18px] font-normal leading-none tracking-[-0.3px] text-white"
                 style={{
                   fontFamily: "var(--font-dm-serif-text)",
                   textShadow: "0 0px 0px #B3BEFF",
@@ -204,7 +204,7 @@ export function GridWorkspace() {
               </span>
             </div>
             <span
-              className="text-[12px] font-medium uppercase leading-4 tracking-[0.07em] text-[#171717]"
+              className="text-[12px] font-medium uppercase leading-4 tracking-[0em] text-[#171717]"
               style={{ fontFamily: "var(--font-geist-sans)" }}
             >
               Grid Workspace
