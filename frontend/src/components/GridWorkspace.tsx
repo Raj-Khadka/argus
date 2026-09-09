@@ -405,7 +405,7 @@ export function GridWorkspace() {
                     handleAddColumn();
                   }
                 }}
-                placeholder={PLACEHOLDER_EXAMPLES[0]}
+                placeholder=""
                 className="w-full rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
               />
               {!questionDraft && !questionFocused && (
