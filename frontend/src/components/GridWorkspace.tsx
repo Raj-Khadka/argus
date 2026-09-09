@@ -191,13 +191,13 @@ export function GridWorkspace() {
           <div className="flex items-center gap-3">
             <div
               className="inline-flex items-center justify-center rounded-[8px] border-2 border-[#384FE3] bg-[#3E5DFF] px-[11px] py-[2px]"
-              style={{ boxShadow: "inset 0 4px 6px #B3BEFF" }}
+              style={{ boxShadow: "inset 0 1px 0px #B3BEFF" }}
             >
               <span
                 className="text-[15px] font-normal leading-none tracking-[-0.3px] text-white"
                 style={{
                   fontFamily: "var(--font-dm-serif-text)",
-                  textShadow: "0 4px 3px #B3BEFF",
+                  textShadow: "0 0px 0px #B3BEFF",
                 }}
               >
                 Argus
