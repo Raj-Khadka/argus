@@ -56,11 +56,14 @@ const PLACEHOLDER_EXAMPLES = [
   "What changed in operating expenses?",
 ] as const;
 
+const PLACEHOLDER_CAROUSEL_ITEMS = [...PLACEHOLDER_EXAMPLES, PLACEHOLDER_EXAMPLES[0]] as const;
+
 export function GridWorkspace() {
   const { rows, cols, getCell, addColumn, appendRows, removeColumn, removeRow, clearGrid } = useArgusGrid();
   const [questionDraft, setQuestionDraft] = useState("");
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const [isPlaceholderAnimating, setIsPlaceholderAnimating] = useState(false);
+  const [isPlaceholderTransitionEnabled, setIsPlaceholderTransitionEnabled] = useState(true);
   const [questionFocused, setQuestionFocused] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- retained for parity with pre-task state; derived from rows elsewhere
@@ -101,6 +104,7 @@ export function GridWorkspace() {
   }, []);
 
   // Placeholder carousel: 6s interval, vertical slide/fade (out up, in from below) ~260ms
+  // Task 1 fix: hide is instant with transition disabled to avoid ghost overlap.
   useEffect(() => {
     if (questionDraft || questionFocused) {
       if (placeholderAnimTimeoutRef.current) {
@@ -108,11 +112,18 @@ export function GridWorkspace() {
         placeholderAnimTimeoutRef.current = null;
       }
       setIsPlaceholderAnimating(false);
+      setIsPlaceholderTransitionEnabled(false);
       return;
     }
+    // re-enable transition when becoming idle (next frame to avoid animating the re-appear)
+    if (!isPlaceholderTransitionEnabled) {
+      const raf = requestAnimationFrame(() => setIsPlaceholderTransitionEnabled(true));
+      return () => cancelAnimationFrame(raf);
+    }
     const id = setInterval(() => {
+      setIsPlaceholderTransitionEnabled(true);
       setIsPlaceholderAnimating(true);
-      setPlaceholderIdx((i) => (i + 1) % PLACEHOLDER_EXAMPLES.length);
+      setPlaceholderIdx((i) => i + 1);
       if (placeholderAnimTimeoutRef.current) clearTimeout(placeholderAnimTimeoutRef.current);
       placeholderAnimTimeoutRef.current = setTimeout(() => {
         setIsPlaceholderAnimating(false);
@@ -126,7 +137,21 @@ export function GridWorkspace() {
         placeholderAnimTimeoutRef.current = null;
       }
     };
-  }, [questionDraft, questionFocused]);
+  }, [questionDraft, questionFocused, isPlaceholderTransitionEnabled]);
+
+  // Task 2 fix: seamless loop via duplicate item + snap without transition
+  useEffect(() => {
+    if (placeholderIdx === PLACEHOLDER_CAROUSEL_ITEMS.length - 1) {
+      const t = setTimeout(() => {
+        setIsPlaceholderTransitionEnabled(false);
+        setPlaceholderIdx(0);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => setIsPlaceholderTransitionEnabled(true));
+        });
+      }, 260);
+      return () => clearTimeout(t);
+    }
+  }, [placeholderIdx]);
 
   const persistProjectName = (value: string) => {
     const trimmed = value.trim().slice(0, 100);
@@ -387,12 +412,12 @@ export function GridWorkspace() {
                 <div className="pointer-events-none absolute inset-0 flex items-center overflow-hidden bg-transparent px-3 py-2.5">
                   <div className="relative h-5 w-full overflow-hidden">
                     <div
-                      className="flex flex-col transition-all duration-[260ms] ease-out"
+                      className={`flex flex-col ${isPlaceholderTransitionEnabled ? "transition-all duration-[260ms] ease-out" : "transition-none"}`}
                       style={{ transform: `translateY(-${placeholderIdx * 20}px)` }}
                     >
-                      {PLACEHOLDER_EXAMPLES.map((txt) => (
+                      {PLACEHOLDER_CAROUSEL_ITEMS.map((txt, index) => (
                         <span
-                          key={txt}
+                          key={index}
                           className={`flex h-5 shrink-0 items-center text-[14px] font-normal leading-5 transition-opacity duration-[260ms] ${isPlaceholderAnimating ? "opacity-80" : "opacity-100"}`}
                         >
                           {txt}
