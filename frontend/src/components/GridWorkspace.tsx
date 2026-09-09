@@ -60,6 +60,7 @@ export function GridWorkspace() {
   const { rows, cols, getCell, addColumn, appendRows, removeColumn, removeRow, clearGrid } = useArgusGrid();
   const [questionDraft, setQuestionDraft] = useState("");
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [isPlaceholderAnimating, setIsPlaceholderAnimating] = useState(false);
   const [questionFocused, setQuestionFocused] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- retained for parity with pre-task state; derived from rows elsewhere
@@ -67,6 +68,7 @@ export function GridWorkspace() {
   const [projectName, setProjectName] = useState("");
   const [projectHydrated, setProjectHydrated] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const placeholderAnimTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [uploadErrors, setUploadErrors] = useState<ValidationError[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatuses, setUploadStatuses] = useState<{ fileName: string; status: "uploading" | "uploaded" | "failed"; detail?: string }[]>([]);
@@ -78,6 +80,10 @@ export function GridWorkspace() {
     return () => {
       for (const t of timers.values()) clearTimeout(t);
       timers.clear();
+      if (placeholderAnimTimeoutRef.current) {
+        clearTimeout(placeholderAnimTimeoutRef.current);
+        placeholderAnimTimeoutRef.current = null;
+      }
     };
   }, []);
 
@@ -94,13 +100,32 @@ export function GridWorkspace() {
     setProjectHydrated(true);
   }, []);
 
-  // Placeholder cycling: rotate every 3s only when input empty + unfocused
+  // Placeholder carousel: 6s interval, vertical slide/fade (out up, in from below) ~260ms
   useEffect(() => {
-    if (questionDraft || questionFocused) return;
+    if (questionDraft || questionFocused) {
+      if (placeholderAnimTimeoutRef.current) {
+        clearTimeout(placeholderAnimTimeoutRef.current);
+        placeholderAnimTimeoutRef.current = null;
+      }
+      setIsPlaceholderAnimating(false);
+      return;
+    }
     const id = setInterval(() => {
+      setIsPlaceholderAnimating(true);
       setPlaceholderIdx((i) => (i + 1) % PLACEHOLDER_EXAMPLES.length);
-    }, 3000);
-    return () => clearInterval(id);
+      if (placeholderAnimTimeoutRef.current) clearTimeout(placeholderAnimTimeoutRef.current);
+      placeholderAnimTimeoutRef.current = setTimeout(() => {
+        setIsPlaceholderAnimating(false);
+        placeholderAnimTimeoutRef.current = null;
+      }, 260);
+    }, 6000);
+    return () => {
+      clearInterval(id);
+      if (placeholderAnimTimeoutRef.current) {
+        clearTimeout(placeholderAnimTimeoutRef.current);
+        placeholderAnimTimeoutRef.current = null;
+      }
+    };
   }, [questionDraft, questionFocused]);
 
   const persistProjectName = (value: string) => {
@@ -343,20 +368,41 @@ export function GridWorkspace() {
         <div className="rounded-[12px] border border-[#ebebeb] bg-white p-4">
           <label className="block text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Add a question as a new column</label>
           <div className="mt-3 flex gap-2">
-            <input
-              value={questionDraft}
-              onChange={(e) => setQuestionDraft(e.target.value)}
-              onFocus={() => setQuestionFocused(true)}
-              onBlur={() => setQuestionFocused(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleAddColumn();
-                }
-              }}
-              placeholder={PLACEHOLDER_EXAMPLES[placeholderIdx]}
-              className="flex-1 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
-            />
+            <div className="relative flex-1">
+              <input
+                value={questionDraft}
+                onChange={(e) => setQuestionDraft(e.target.value)}
+                onFocus={() => setQuestionFocused(true)}
+                onBlur={() => setQuestionFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleAddColumn();
+                  }
+                }}
+                placeholder={PLACEHOLDER_EXAMPLES[0]}
+                className="w-full rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
+              />
+              {!questionDraft && !questionFocused && (
+                <div className="pointer-events-none absolute inset-0 flex items-center overflow-hidden rounded-[6px] bg-white px-3 py-2.5">
+                  <div className="relative h-5 w-full overflow-hidden">
+                    <div
+                      className="flex flex-col transition-all duration-[260ms] ease-out"
+                      style={{ transform: `translateY(-${placeholderIdx * 20}px)` }}
+                    >
+                      {PLACEHOLDER_EXAMPLES.map((txt) => (
+                        <span
+                          key={txt}
+                          className={`flex h-5 shrink-0 items-center text-[14px] font-normal leading-5 transition-opacity duration-[260ms] ${isPlaceholderAnimating ? "opacity-80" : "opacity-100"}`}
+                        >
+                          {txt}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
             <button
               onClick={handleAddColumn}
               disabled={!questionDraft.trim()}
@@ -390,41 +436,36 @@ export function GridWorkspace() {
         <div className="border-t border-[#ebebeb] pt-3">
           <div className="text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Answer Confidence</div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
-            <span
-              className="inline-flex items-center gap-1 font-medium text-emerald-700"
-              title="≥0.85 faithfulness & top_score≥0.03"
-            >
-              <ShieldCheck animateOnHover className="h-3.5 w-3.5" aria-hidden /> High
-              <span className="font-normal text-zinc-500">Strong evidence and answer confidence</span>
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-medium text-amber-700"
-              title="Moderate faithfulness and retrieval score"
-            >
-              <ShieldAlert animateOnHover className="h-3.5 w-3.5" aria-hidden /> Medium
-              <span className="font-normal text-zinc-500">Moderate supporting evidence</span>
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-medium text-orange-800"
-              title="Low retrieval or faithfulness signal"
-            >
-              <ShieldX animateOnHover className="h-3.5 w-3.5" aria-hidden /> Low
-              <span className="font-normal text-zinc-500">Limited supporting evidence</span>
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-medium text-zinc-600"
-              title="Retrieval score below the minimum evidence threshold"
-            >
-              <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden /> Blocked
-              <span className="font-normal text-zinc-500">Not enough information</span>
-            </span>
-            <span
-              className="inline-flex items-center gap-1 font-medium text-red-700"
-              title="Generation service returned an error"
-            >
-              <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden /> Error
-              <span className="font-normal text-zinc-500">Couldn&apos;t generate an answer</span>
-            </span>
+            <Tooltip content="≥0.85 faithfulness & top_score≥0.03">
+              <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                <ShieldCheck animateOnHover className="h-3.5 w-3.5" aria-hidden /> High
+                <span className="font-normal text-zinc-500">Strong evidence and answer confidence</span>
+              </span>
+            </Tooltip>
+            <Tooltip content="Moderate faithfulness and retrieval score">
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                <ShieldAlert animateOnHover className="h-3.5 w-3.5" aria-hidden /> Medium
+                <span className="font-normal text-zinc-500">Moderate supporting evidence</span>
+              </span>
+            </Tooltip>
+            <Tooltip content="Low retrieval or faithfulness signal">
+              <span className="inline-flex items-center gap-1 font-medium text-orange-800">
+                <ShieldX animateOnHover className="h-3.5 w-3.5" aria-hidden /> Low
+                <span className="font-normal text-zinc-500">Limited supporting evidence</span>
+              </span>
+            </Tooltip>
+            <Tooltip content="Retrieval score below the minimum evidence threshold">
+              <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
+                <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden /> Blocked
+                <span className="font-normal text-zinc-500">Not enough information</span>
+              </span>
+            </Tooltip>
+            <Tooltip content="Generation service returned an error">
+              <span className="inline-flex items-center gap-1 font-medium text-red-700">
+                <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden /> Error
+                <span className="font-normal text-zinc-500">Couldn&apos;t generate an answer</span>
+              </span>
+            </Tooltip>
           </div>
         </div>
       </div>

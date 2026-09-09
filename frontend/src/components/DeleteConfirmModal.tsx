@@ -165,7 +165,7 @@ export function DeleteConfirmModal(props: Props) {
             {!isClearGrid && <p className="mt-1 break-all text-[13px] font-medium leading-5 text-[#171717]">{filename}</p>}
             <p className="mt-2 text-[12px] font-normal leading-5 text-[#8f8f8f]">
               {isClearGrid
-                ? "This removes all questions and generated answers from this workspace. Documents stay uploaded."
+                ? "This removes all questions and their generated answers. Uploaded documents are not affected."
                 : "This will also remove its answers across all columns. This action cannot be undone."}
             </p>
           </div>

@@ -138,7 +138,6 @@ export function useArgusGrid() {
   }, []);
 
   const clearGrid = useCallback(() => {
-    setRows([]);
     setCols([]);
     setCells(new Map());
   }, []);
