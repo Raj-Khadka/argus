@@ -170,11 +170,17 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
             </p>
           ) : state.cell.status === "blocked" ? (
             <div>
-              <p className="text-[13px] font-normal italic leading-5 text-[#4d4d4d]">
-                {(state.cell as NonNullable<typeof state.cell>).parts[0]?.answer ?? "not enough information"}
+              <p
+                className="text-[13px] font-normal italic leading-5 text-[#4d4d4d]"
+                title={(state.cell as NonNullable<typeof state.cell>).parts[0]?.answer ?? "not enough information"}
+              >
+                Not enough information to answer confidently
               </p>
-              <p className="mt-2 text-[11px] font-normal leading-4 text-[#8f8f8f]">
-                Blocked — no citing chunks. Faithfulness: {(state.cell as NonNullable<typeof state.cell>).parts[0]?.faithfulness_score ?? "—"} · Confidence: blocked
+              <p
+                className="mt-2 text-[11px] font-normal leading-4 text-[#8f8f8f]"
+                title={`Faithfulness: ${(state.cell as NonNullable<typeof state.cell>).parts[0]?.faithfulness_score ?? "—"} · Retrieval score below the minimum evidence threshold`}
+              >
+                Not enough information — no supporting evidence found
               </p>
             </div>
           ) : (
@@ -185,8 +191,17 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                     <span className="text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
                       {(state.cell as NonNullable<typeof state.cell>).parts.length > 1 ? `Part ${idx + 1}` : "Answer"}
                     </span>
-                    <span className="text-[11px] font-normal leading-4 text-[#8f8f8f]">
-                      confidence {part.confidence} · faithfulness {part.faithfulness_score ?? "—"}
+                    <span
+                      className="text-[11px] font-normal leading-4 text-[#8f8f8f]"
+                      title={`confidence ${part.confidence} · faithfulness ${part.faithfulness_score ?? "—"}`}
+                    >
+                      {part.confidence === "blocked"
+                        ? "Not enough information"
+                        : part.confidence === "high"
+                          ? "Strong evidence"
+                          : part.confidence === "medium"
+                            ? "Moderate evidence"
+                            : "Limited evidence"}
                     </span>
                   </div>
                   <p className="whitespace-pre-wrap break-words text-[13px] font-normal leading-6 text-[#171717]">{part.answer}</p>
@@ -217,7 +232,12 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                   )}
                 </div>
               ))}
-              <p className="text-[11px] font-normal leading-4 text-[#8f8f8f]">Detail — citation chips, faithfulness score, and full trace.</p>
+              <p
+                className="text-[11px] font-normal leading-4 text-[#8f8f8f]"
+                title="Technical detail includes faithfulness score and retrieval trace"
+              >
+                Detail — citation chips and full trace.
+              </p>
             </div>
           )}
         </div>

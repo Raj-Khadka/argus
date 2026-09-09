@@ -5,14 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "@/components/animate/icons";
 
-type Props = {
-  open: boolean;
-  filename: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
+type Props =
+  | {
+      open: boolean;
+      variant: "document";
+      filename: string;
+      onCancel: () => void;
+      onConfirm: () => void;
+    }
+  | {
+      open: boolean;
+      variant: "clearGrid";
+      onCancel: () => void;
+      onConfirm: () => void;
+    };
 
-export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Props) {
+export function DeleteConfirmModal(props: Props) {
+  const { open, onCancel, onConfirm } = props;
+  const isClearGrid = props.variant === "clearGrid";
+  const filename = isClearGrid ? "" : (props as Extract<Props, { variant: "document" }>).filename;
   const panelRef = useRef<HTMLDivElement>(null);
   const prevActiveRef = useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(open);
@@ -129,7 +140,7 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Delete document — ${filename}`}
+        aria-label={isClearGrid ? "Clear grid" : `Delete document — ${filename}`}
         className={`relative w-full max-w-[420px] rounded-[16px] border border-[#ebebeb] bg-white p-5 shadow-[0_2px_2px_rgba(0,0,0,0.04),0_8px_16px_-4px_rgba(0,0,0,0.08)] transition-all duration-180 ${visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -148,10 +159,14 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
             <AlertTriangle animateOnHover className="h-4 w-4 text-red-600" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.28px] text-[#171717]">Delete this document?</h2>
-            <p className="mt-1 break-all text-[13px] font-medium leading-5 text-[#171717]">{filename}</p>
+            <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.28px] text-[#171717]">
+              {isClearGrid ? "Clear grid?" : "Delete this document?"}
+            </h2>
+            {!isClearGrid && <p className="mt-1 break-all text-[13px] font-medium leading-5 text-[#171717]">{filename}</p>}
             <p className="mt-2 text-[12px] font-normal leading-5 text-[#8f8f8f]">
-              This will also remove its answers across all columns. This action cannot be undone.
+              {isClearGrid
+                ? "This removes all questions and generated answers from this workspace. Documents stay uploaded."
+                : "This will also remove its answers across all columns. This action cannot be undone."}
             </p>
           </div>
         </div>
@@ -170,7 +185,7 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
             onClick={() => onConfirmRef.current()}
             className="inline-flex items-center justify-center rounded-[6px] bg-red-600 px-4 py-2 text-[13px] font-medium leading-5 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-1"
           >
-            Delete
+            {isClearGrid ? "Clear grid" : "Delete"}
           </button>
         </div>
       </div>

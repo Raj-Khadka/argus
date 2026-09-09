@@ -96,16 +96,23 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     return (
       <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-red-50/60 p-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-red-700">
+          <span
+            className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-red-700"
+            title="Generation service returned an error"
+          >
             <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden />
             Error
           </span>
-          <Badge confidence="blocked" isError />
+          <span title={errText}>
+            <Badge confidence="blocked" isError />
+          </span>
         </div>
-        <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] leading-5 text-red-800`}>{errText}</p>
-        <span className={`${isExpanded ? "" : "line-clamp-2"} text-[11px] text-red-600/70`}>
-          Infra failure, distinct from “not enough information”
-        </span>
+        <p
+          className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] leading-5 text-red-800`}
+          title={errText}
+        >
+          Couldn&apos;t generate an answer. Try again.
+        </p>
         {isExpanded && <ExpandedActions text={errText} onOpenDetail={onOpenDetail} />}
       </div>
     );
@@ -122,16 +129,23 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     return (
       <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-[#fafafa] p-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
+          <span
+            className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]"
+            title="Retrieval score below the minimum evidence threshold"
+          >
             <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden />
             Blocked
           </span>
-          <Badge confidence="blocked" />
+          <span title="Retrieval score below the minimum evidence threshold">
+            <Badge confidence="blocked" />
+          </span>
         </div>
-        <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}>{answer}</p>
-        <span className={`${isExpanded ? "" : "line-clamp-2"} text-[11px] font-normal leading-4 text-[#8f8f8f]`}>
-          No citing chunks — “not enough information” per guardrail
-        </span>
+        <p
+          className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}
+          title={answer}
+        >
+          Not enough information to answer confidently
+        </p>
         {isExpanded && <ExpandedActions text={answer} onOpenDetail={onOpenDetail} />}
       </div>
     );
@@ -149,10 +163,21 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
               <span className="text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
                 {cell.parts.length > 1 ? `Part ${idx + 1}` : "Answer"}
               </span>
-              <Badge confidence={part.confidence} />
+              {isBlockedPart ? (
+                <span title="Retrieval score below the minimum evidence threshold">
+                  <Badge confidence={part.confidence} />
+                </span>
+              ) : (
+                <Badge confidence={part.confidence} />
+              )}
             </div>
             {isBlockedPart ? (
-              <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}>{part.answer}</p>
+              <p
+                className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal italic leading-5 text-[#8f8f8f]`}
+                title={part.answer}
+              >
+                Not enough information to answer confidently
+              </p>
             ) : (
               <p className={`${isExpanded ? "" : "line-clamp-3"} text-[13px] font-normal leading-5 text-[#171717]`}>{part.answer}</p>
             )}

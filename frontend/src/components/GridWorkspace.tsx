@@ -17,6 +17,7 @@ import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
 import { Tooltip } from "./Tooltip";
 import { UploadTray } from "./UploadTray";
+import { DeleteConfirmModal } from "./DeleteConfirmModal";
 import { validatePdfFiles, type ValidationError } from "@/lib/validators";
 import { ingestPdf, type IngestResponse } from "@/lib/api";
 import type { UploadedDoc } from "@/types/models";
@@ -49,9 +50,19 @@ const SAMPLE_DOC: UploadedDoc = {
 
 const PROJECT_NAME_KEY = "argus:projectName";
 
+const PLACEHOLDER_EXAMPLES = [
+  "What was revenue growth YoY?",
+  "What are the key risk factors?",
+  "What changed in operating expenses?",
+] as const;
+
 export function GridWorkspace() {
   const { rows, cols, getCell, addColumn, appendRows, removeColumn, removeRow, clearGrid } = useArgusGrid();
   const [questionDraft, setQuestionDraft] = useState("");
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [questionFocused, setQuestionFocused] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- retained for parity with pre-task state; derived from rows elsewhere
   const [sampleAdded, setSampleAdded] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectHydrated, setProjectHydrated] = useState(false);
@@ -82,6 +93,15 @@ export function GridWorkspace() {
     }
     setProjectHydrated(true);
   }, []);
+
+  // Placeholder cycling: rotate every 3s only when input empty + unfocused
+  useEffect(() => {
+    if (questionDraft || questionFocused) return;
+    const id = setInterval(() => {
+      setPlaceholderIdx((i) => (i + 1) % PLACEHOLDER_EXAMPLES.length);
+    }, 3000);
+    return () => clearInterval(id);
+  }, [questionDraft, questionFocused]);
 
   const persistProjectName = (value: string) => {
     const trimmed = value.trim().slice(0, 100);
@@ -216,10 +236,10 @@ export function GridWorkspace() {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-[12px] font-normal leading-4 text-[#8f8f8f]">
-            {rows.length} doc{rows.length !== 1 ? "s" : ""} · {cols.length} question{cols.length !== 1 ? "s" : ""}
+            {rows.length} document{rows.length !== 1 ? "s" : ""} · {cols.length} question{cols.length !== 1 ? "s" : ""}
           </span>
           <button
-            onClick={clearGrid}
+            onClick={() => setClearConfirmOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1"
           >
             <Trash2 animateOnHover className="h-3.5 w-3.5" aria-hidden />
@@ -256,7 +276,7 @@ export function GridWorkspace() {
                 (e.target as HTMLInputElement).blur();
               }
             }}
-            placeholder="Name your Project"
+            placeholder="Untitled workspace"
             aria-label="Project name"
             className={`w-full max-w-[320px] rounded-[6px] border border-transparent bg-transparent px-2 py-1 text-[14px] font-normal placeholder:text-[#a1a1a1] focus:border-[#ebebeb] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10 ${
               projectHydrated && projectName ? "text-[#171717]" : "text-[#171717] placeholder:text-[#a1a1a1]"
@@ -271,7 +291,7 @@ export function GridWorkspace() {
               className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
               <Plus animateOnHover className="h-3.5 w-3.5" aria-hidden />
-              Add sample doc
+              Try a sample filing
             </button>
           </Tooltip>
           <Tooltip content="PDF only · 25 MB max · single or multi-file" fixedWidth>
@@ -281,7 +301,7 @@ export function GridWorkspace() {
               className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2]"
             >
               <FilePlus animateOnHover className="h-3.5 w-3.5" aria-hidden />
-              {isUploading ? "Uploading…" : "Add Documents"}
+              {isUploading ? "Uploading…" : "Upload documents"}
             </button>
           </Tooltip>
           <input
@@ -326,13 +346,15 @@ export function GridWorkspace() {
             <input
               value={questionDraft}
               onChange={(e) => setQuestionDraft(e.target.value)}
+              onFocus={() => setQuestionFocused(true)}
+              onBlur={() => setQuestionFocused(false)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleAddColumn();
                 }
               }}
-              placeholder="e.g. What was consolidated revenue growth YoY?"
+              placeholder={PLACEHOLDER_EXAMPLES[placeholderIdx]}
               className="flex-1 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
             />
             <button
@@ -341,7 +363,7 @@ export function GridWorkspace() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#171717] px-5 py-2.5 text-[14px] font-medium leading-5 text-white hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
               <Plus animateOnHover className="h-4 w-4" aria-hidden />
-              Add column
+              Add question
             </button>
           </div>
           <p className="mt-2 text-[12px] font-normal leading-4 text-[#8f8f8f]">
@@ -364,36 +386,61 @@ export function GridWorkspace() {
           <Grid rows={rows} cols={cols} getCell={getCell} onRemoveColumn={removeColumn} onRemoveRow={removeRow} />
         </div>
 
-        {/* Legend — compact border-t bar, same content (Q4) */}
+        {/* Legend — answer confidence (plain language primary, technical detail in title) */}
         <div className="border-t border-[#ebebeb] pt-3">
-          <div className="text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Legend</div>
+          <div className="text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Answer Confidence</div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
-            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+            <span
+              className="inline-flex items-center gap-1 font-medium text-emerald-700"
+              title="≥0.85 faithfulness & top_score≥0.03"
+            >
               <ShieldCheck animateOnHover className="h-3.5 w-3.5" aria-hidden /> High
-              <span className="font-normal text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
+              <span className="font-normal text-zinc-500">Strong evidence and answer confidence</span>
             </span>
-            <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-              <ShieldAlert animateOnHover className="h-3.5 w-3.5" aria-hidden /> Med
+            <span
+              className="inline-flex items-center gap-1 font-medium text-amber-700"
+              title="Moderate faithfulness and retrieval score"
+            >
+              <ShieldAlert animateOnHover className="h-3.5 w-3.5" aria-hidden /> Medium
+              <span className="font-normal text-zinc-500">Moderate supporting evidence</span>
             </span>
-            <span className="inline-flex items-center gap-1 font-medium text-orange-800">
+            <span
+              className="inline-flex items-center gap-1 font-medium text-orange-800"
+              title="Low retrieval or faithfulness signal"
+            >
               <ShieldX animateOnHover className="h-3.5 w-3.5" aria-hidden /> Low
+              <span className="font-normal text-zinc-500">Limited supporting evidence</span>
             </span>
-            <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
+            <span
+              className="inline-flex items-center gap-1 font-medium text-zinc-600"
+              title="Retrieval score below the minimum evidence threshold"
+            >
               <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden /> Blocked
+              <span className="font-normal text-zinc-500">Not enough information</span>
             </span>
-            <span className="inline-flex items-center gap-1 font-medium text-red-700">
+            <span
+              className="inline-flex items-center gap-1 font-medium text-red-700"
+              title="Generation service returned an error"
+            >
               <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden /> Error
+              <span className="font-normal text-zinc-500">Couldn&apos;t generate an answer</span>
             </span>
           </div>
-          <p className="mt-2 text-[12px] font-normal leading-4 text-[#8f8f8f]">
-            <em>Blocked</em> = “not enough information” guardrail (top_score&lt;0.02 or model fallback). <em>Error</em> = infra (e.g. Groq 429) — visibly distinct, never conflated.
-          </p>
         </div>
       </div>
     </div>
-    {uploadStatuses.length > 0 && (
+     {uploadStatuses.length > 0 && (
       <UploadTray items={uploadStatuses} onDismiss={dismissUploadStatus} onDismissAll={clearAllUploadStatuses} />
     )}
+      <DeleteConfirmModal
+        open={clearConfirmOpen}
+        variant="clearGrid"
+        onCancel={() => setClearConfirmOpen(false)}
+        onConfirm={() => {
+          clearGrid();
+          setClearConfirmOpen(false);
+        }}
+      />
     </>
   );
 }

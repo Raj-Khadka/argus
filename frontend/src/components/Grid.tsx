@@ -207,6 +207,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
         </div>
         <DeleteConfirmModal
           open={!!deleteTarget}
+          variant="document"
           filename={deleteTarget?.filename ?? ""}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={() => {
@@ -344,6 +345,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
 
       <DeleteConfirmModal
         open={!!deleteTarget}
+        variant="document"
         filename={deleteTarget?.filename ?? ""}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
