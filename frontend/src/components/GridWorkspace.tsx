@@ -384,7 +384,7 @@ export function GridWorkspace() {
                 className="w-full rounded-[6px] border border-[#ebebeb] bg-white px-3 py-2.5 text-[14px] font-normal leading-5 text-[#171717] placeholder:text-[#a1a1a1] focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#0070f3]/10"
               />
               {!questionDraft && !questionFocused && (
-                <div className="pointer-events-none absolute inset-0 flex items-center overflow-hidden rounded-[6px] bg-white px-3 py-2.5">
+                <div className="pointer-events-none absolute inset-0 flex items-center overflow-hidden bg-transparent px-3 py-2.5">
                   <div className="relative h-5 w-full overflow-hidden">
                     <div
                       className="flex flex-col transition-all duration-[260ms] ease-out"
