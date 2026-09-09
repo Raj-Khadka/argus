@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CellUIState } from "@/types/models";
-import { FileText, Clock3, Search, Ban, AlertTriangle, Copy, Check, Eye } from "lucide-react";
+import { FileText, Clock3, Search, Ban, AlertTriangle, Copy, Check, Eye } from "@/components/animate/icons";
 import { Badge } from "./Badge";
 
 type Props = {
@@ -42,7 +42,7 @@ function ExpandedActions({
         aria-label={copied ? "Copied" : "Copy answer"}
         title={copied ? "Copied" : "Copy"}
       >
-        {copied ? <Check className="h-3 w-3 text-emerald-600" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
+        {copied ? <Check animateOnHover className="h-3 w-3 text-emerald-600" aria-hidden /> : <Copy animateOnHover className="h-3 w-3" aria-hidden />}
         {copied ? "Copied" : "Copy"}
       </button>
       <button
@@ -52,7 +52,7 @@ function ExpandedActions({
         aria-label="View cell detail"
         title="View cell detail"
       >
-        <Eye className="h-3 w-3" aria-hidden />
+        <Eye animateOnHover className="h-3 w-3" aria-hidden />
         View cell detail
       </button>
     </div>
@@ -64,7 +64,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
     return (
       <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2">
         <div className="flex items-center gap-1.5 text-[12px] font-normal leading-4 text-[#8f8f8f]">
-          <Clock3 className="h-3 w-3 text-[#8f8f8f]" aria-hidden />
+          <Clock3 animateOnHover className="h-3 w-3 text-[#8f8f8f]" aria-hidden />
           Queued
         </div>
         <div className="space-y-1.5">
@@ -77,11 +77,11 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
 
   if (state.status === "retrieving" || state.status === "generating") {
     const label = state.status === "retrieving" ? "Retrieving" : "Generating";
-    const Icon = state.status === "retrieving" ? Search : FileText;
+    const isRetrieving = state.status === "retrieving";
     return (
       <div className="flex h-full min-h-[48px] flex-col justify-center gap-1.5 p-2" aria-live="polite">
         <div className="flex items-center gap-1.5 text-[12px] font-normal leading-4 text-[#4d4d4d]">
-          <Icon className="h-3 w-3 text-[#8f8f8f]" aria-hidden />
+          {isRetrieving ? <Search animate loop className="h-3 w-3 text-[#8f8f8f]" aria-hidden /> : <FileText animateOnHover className="h-3 w-3 text-[#8f8f8f]" aria-hidden />}
           {label}
           <span className="font-normal text-[#8f8f8f]">· {state.status === "retrieving" ? "hybrid search" : "grounded answer"}</span>
           <span className="ml-1 inline-flex h-3 w-3 animate-spin rounded-full border border-[#ebebeb] border-t-[#4d4d4d]" aria-hidden />
@@ -97,7 +97,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
       <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-red-50/60 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-red-700">
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+            <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden />
             Error
           </span>
           <Badge confidence="blocked" isError />
@@ -123,7 +123,7 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
       <div className="relative flex h-full min-h-[48px] flex-col gap-1.5 bg-[#fafafa] p-2">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-widest text-[#8f8f8f]">
-            <Ban className="h-3.5 w-3.5" aria-hidden />
+            <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden />
             Blocked
           </span>
           <Badge confidence="blocked" />
@@ -158,13 +158,13 @@ export function GridCell({ state, isExpanded = false, onOpenDetail }: Props) {
             )}
             {part.citations.length > 0 && !isBlockedPart && (
               <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#ebebeb] bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-[#171717]">
-                <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
+                <FileText animateOnHover className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
                 <span>
                   {part.citations.length} {part.citations.length === 1 ? "citation" : "citations"}
                 </span>
                 <span className="h-3 w-px bg-[#ebebeb]" aria-hidden />
                 <span className="inline-flex items-center gap-1 text-[#4d4d4d]">
-                  <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
+                  <FileText animateOnHover className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />
                   p. {part.citations.map((c) => c.page_number).join(", ")}
                 </span>
               </span>

@@ -1,5 +1,6 @@
 "use client";
 
+/* eslint-disable react-hooks/set-state-in-effect -- hydration + mount choreography is intentional for this workspace component */
 import { useEffect, useRef, useState } from "react";
 import {
   Plus,
@@ -11,7 +12,7 @@ import {
   AlertTriangle,
   FilePlus,
   TableProperties,
-} from "lucide-react";
+} from "@/components/animate/icons";
 import { useArgusGrid } from "@/hooks/useArgusGrid";
 import { Grid } from "./Grid";
 import { Tooltip } from "./Tooltip";
@@ -188,8 +189,20 @@ export function GridWorkspace() {
         <header className="mb-4 flex flex-col gap-4 border-b border-[#ebebeb] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-[20px] font-semibold tracking-[-0.4px] leading-7 text-[#171717]">Argus</h1>
-            <span className="rounded-[6px] bg-[#171717] px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest text-white">
+            <div className="inline-flex items-center justify-center rounded-[10px] bg-[#3E5DFF] px-[10px] py-1 shadow-[inset_0_4px_0_#B3BEFF]">
+              <span
+                className="text-[20px] font-normal leading-none tracking-[-0.4px] text-white"
+                style={{
+                  fontFamily: "var(--font-dm-serif-text)",
+                  WebkitTextStroke: "2px #384FE3",
+                  paintOrder: "stroke fill",
+                  filter: "drop-shadow(0 4px 0 #B3BEFF)",
+                }}
+              >
+                Argus
+              </span>
+            </div>
+            <span className="font-mono text-[12px] font-medium uppercase leading-4 tracking-[0em] text-[#171717]" style={{ fontFamily: "var(--font-geist-mono)" }}>
               Grid Workspace
             </span>
           </div>
@@ -205,7 +218,7 @@ export function GridWorkspace() {
             onClick={clearGrid}
             className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1"
           >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+            <Trash2 animateOnHover className="h-3.5 w-3.5" aria-hidden />
             Clear grid
           </button>
         </div>
@@ -214,7 +227,7 @@ export function GridWorkspace() {
       {/* Project name row + header actions — matches reference image second row */}
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-0">
-          <TableProperties className="h-4 w-4 shrink-0 text-[#8f8f8f]" aria-hidden />
+          <TableProperties animateOnHover className="h-4 w-4 shrink-0 text-[#3E5DFF]" aria-hidden />
           <input
             value={projectName}
             onChange={(e) => {
@@ -253,7 +266,7 @@ export function GridWorkspace() {
               disabled={rows.some((r) => r.id === SAMPLE_DOC.id)}
               className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden />
+              <Plus animateOnHover className="h-3.5 w-3.5" aria-hidden />
               Add sample doc
             </button>
           </Tooltip>
@@ -263,7 +276,7 @@ export function GridWorkspace() {
               disabled={isUploading}
               className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#ebebeb] bg-white px-3 py-1.5 text-[13px] font-medium leading-5 text-[#171717] hover:border-[#ebebeb] hover:bg-[#fafafa] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2]"
             >
-              <FilePlus className="h-3.5 w-3.5" aria-hidden />
+              <FilePlus animateOnHover className="h-3.5 w-3.5" aria-hidden />
               {isUploading ? "Uploading…" : "Add Documents"}
             </button>
           </Tooltip>
@@ -323,7 +336,7 @@ export function GridWorkspace() {
               disabled={!questionDraft.trim()}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#171717] px-5 py-2.5 text-[14px] font-medium leading-5 text-white hover:bg-black focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#a1a1a1]"
             >
-              <Plus className="h-4 w-4" aria-hidden />
+              <Plus animateOnHover className="h-4 w-4" aria-hidden />
               Add column
             </button>
           </div>
@@ -352,20 +365,20 @@ export function GridWorkspace() {
           <div className="text-[12px] font-medium uppercase tracking-[-0.28px] leading-4 text-[#171717]">Legend</div>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px]">
             <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> High
+              <ShieldCheck animateOnHover className="h-3.5 w-3.5" aria-hidden /> High
               <span className="font-normal text-zinc-500">≥0.85 faithfulness & top_score≥0.03</span>
             </span>
             <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Med
+              <ShieldAlert animateOnHover className="h-3.5 w-3.5" aria-hidden /> Med
             </span>
             <span className="inline-flex items-center gap-1 font-medium text-orange-800">
-              <ShieldX className="h-3.5 w-3.5" aria-hidden /> Low
+              <ShieldX animateOnHover className="h-3.5 w-3.5" aria-hidden /> Low
             </span>
             <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
-              <Ban className="h-3.5 w-3.5" aria-hidden /> Blocked
+              <Ban animateOnHover className="h-3.5 w-3.5" aria-hidden /> Blocked
             </span>
             <span className="inline-flex items-center gap-1 font-medium text-red-700">
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Error
+              <AlertTriangle animateOnHover className="h-3.5 w-3.5" aria-hidden /> Error
             </span>
           </div>
           <p className="mt-2 text-[12px] font-normal leading-4 text-[#8f8f8f]">

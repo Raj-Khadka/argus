@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock3, FileText, AlertCircle, X, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock3, AlertCircle, X, Trash2 } from "@/components/animate/icons";
 import type { CellUIState, ColumnDef, UploadedDoc } from "@/types/models";
 import { GridCell } from "./Cell";
 import { CellDetailDrawer } from "./CellDetailDrawer";
@@ -17,7 +17,7 @@ function DocStatus({ status }: { status: string }) {
   if (s === "ready") {
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-        <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
+        <CheckCircle2 animateOnHover className="h-3 w-3 shrink-0" aria-hidden />
         Ready
       </span>
     );
@@ -25,14 +25,14 @@ function DocStatus({ status }: { status: string }) {
   if (s === "indexing" || s === "parsing" || s === "uploaded") {
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
-        <Clock3 className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
+        <Clock3 animateOnHover className="h-3 w-3 shrink-0 animate-pulse" aria-hidden />
         Indexing
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700">
-      <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+      <AlertCircle animateOnHover className="h-3 w-3 shrink-0" aria-hidden />
       Error
     </span>
   );
@@ -176,7 +176,6 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                         title={docTooltip(r)}
                       >
                         <div className="flex items-start gap-2">
-                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8f8f8f]" aria-hidden />
                           <div className="min-w-0 flex-1">
                             <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-[#171717]">{r.filename}</div>
                             <div className="mt-1">
@@ -194,7 +193,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                             aria-label={`Remove document ${r.filename}`}
                             title="Remove document"
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            <Trash2 animateOnHover className="h-3.5 w-3.5" aria-hidden />
                           </button>
                         </div>
                       </td>
@@ -259,7 +258,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                     aria-label={`Remove question ${c.question}`}
                     title="Remove column"
                   >
-                    <X className="h-3.5 w-3.5" aria-hidden />
+                    <X animateOnHover className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </div>
               </div>
@@ -275,7 +274,6 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                     className={`sticky left-0 z-10 flex min-h-[48px] items-start gap-2 border-r border-[#ebebeb] bg-white px-2.5 py-2 ${isLastRow ? "rounded-bl-[12px]" : ""}`}
                     title={docTooltip(row)}
                   >
-                    <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8f8f8f]" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <div className="line-clamp-3 break-words text-[13px] font-medium leading-5 text-[#171717]">{row.filename}</div>
                       <div className="mt-1">
@@ -293,7 +291,7 @@ export function Grid({ rows, cols, getCell, onRemoveColumn, onRemoveRow }: Props
                       aria-label={`Remove document ${row.filename}`}
                       title="Remove document"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      <Trash2 animateOnHover className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </div>
                   {cols.map((col, colIdx) => {

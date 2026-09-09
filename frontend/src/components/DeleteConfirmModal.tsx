@@ -3,7 +3,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- mount/visible choreography for 200ms fade is intentional */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, X } from "@/components/animate/icons";
 
 type Props = {
   open: boolean;
@@ -140,12 +140,12 @@ export function DeleteConfirmModal({ open, filename, onCancel, onConfirm }: Prop
           className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-[#8f8f8f] hover:bg-[#fafafa] hover:text-[#4d4d4d] focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:ring-offset-1"
           aria-label="Close dialog"
         >
-          <X className="h-4 w-4" aria-hidden />
+          <X animateOnHover className="h-4 w-4" aria-hidden />
         </button>
 
         <div className="flex items-start gap-3 pr-6">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 ring-1 ring-red-200">
-            <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden />
+            <AlertTriangle animateOnHover className="h-4 w-4 text-red-600" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-[14px] font-semibold leading-5 tracking-[-0.28px] text-[#171717]">Delete this document?</h2>

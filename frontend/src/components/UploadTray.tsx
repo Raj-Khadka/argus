@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronDown, Clock3, FileText, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock3, X } from "@/components/animate/icons";
 
 export type UploadTrayItem = {
   fileName: string;
@@ -60,6 +60,7 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
             {items.length} file{items.length !== 1 ? "s" : ""}
           </span>
           <ChevronDown
+            animateOnHover
             className={`h-4 w-4 shrink-0 text-[#8f8f8f] transition-transform ${collapsed ? "-rotate-90" : "rotate-0"}`}
             aria-hidden
           />
@@ -76,7 +77,6 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
             key={item.fileName}
             className="flex items-center gap-2.5 px-3 py-2.5"
           >
-            <FileText className="h-4 w-4 shrink-0 text-[#8f8f8f]" aria-hidden />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[12px] font-medium leading-4 text-[#171717]" title={item.fileName}>
                 {item.fileName}
@@ -96,10 +96,10 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
             </div>
             <span className="inline-flex shrink-0 items-center">
               {item.status === "uploading" && (
-                <Clock3 className="h-3.5 w-3.5 shrink-0 animate-pulse text-amber-600" aria-label="Uploading" />
+                <Clock3 animateOnHover className="h-3.5 w-3.5 shrink-0 animate-pulse text-amber-600" aria-label="Uploading" />
               )}
               {item.status === "uploaded" && (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Indexed" />
+                <CheckCircle2 animateOnHover className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Indexed" />
               )}
               {item.status === "failed" && (
                 <button
@@ -112,7 +112,7 @@ export function UploadTray({ items, onDismiss, onDismissAll }: Props) {
                   aria-label={`Dismiss ${item.fileName}`}
                   title="Dismiss"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden />
+                  <X animateOnHover className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
             </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, ShieldAlert, ShieldX, Ban, AlertTriangle } from "lucide-react";
+import { ShieldCheck, ShieldAlert, ShieldX, Ban, AlertTriangle } from "@/components/animate/icons";
 import type { CellConfidence } from "@/types/models";
 
 type Props = {
@@ -24,7 +24,7 @@ export function Badge({ confidence, isError }: Props) {
         className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium tracking-wide text-red-700 ring-1 ring-red-200"
         aria-label="error"
       >
-        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+        <AlertTriangle animateOnHover className="h-3 w-3 shrink-0" aria-hidden />
         Error
       </span>
     );
@@ -33,7 +33,7 @@ export function Badge({ confidence, isError }: Props) {
   const Icon = c.Icon;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tracking-wide ring-1 ${c.cls}`}>
-      <Icon className="h-3 w-3 shrink-0" aria-hidden />
+      <Icon animateOnHover className="h-3 w-3 shrink-0" aria-hidden />
       {c.label}
     </span>
   );

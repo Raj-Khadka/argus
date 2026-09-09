@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Eye, FileText } from "lucide-react";
+import { X, Eye, FileText } from "@/components/animate/icons";
 import type { CellUIState, ColumnDef, UploadedDoc } from "@/types/models";
 
 type Props = {
@@ -134,7 +134,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#ebebeb] bg-white px-5 py-4">
           <div className="flex min-w-0 items-start gap-2.5">
             <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-[#171717]">
-              <Eye className="h-3 w-3 text-white" aria-hidden />
+              <Eye animateOnHover className="h-3 w-3 text-white" aria-hidden />
             </span>
             <div className="min-w-0">
               <div className="text-[12px] font-semibold leading-4 tracking-[-0.4px] text-[#171717]">Cell detail</div>
@@ -150,7 +150,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
             aria-label="Close detail drawer"
             title="Close (Esc)"
           >
-            <X className="h-3.5 w-3.5" aria-hidden />
+            <X animateOnHover className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
 
@@ -198,7 +198,7 @@ export function CellDetailDrawer({ open, onClose, row, col, state }: Props) {
                           className="inline-flex items-center gap-1.5 rounded-full border border-[#ebebeb] bg-white px-2.5 py-1 text-[11px] font-medium leading-none text-[#171717]"
                           title={c.snippet.slice(0, 280)}
                         >
-                          <FileText className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />p. {c.page_number} · {c.section_type}
+                          <FileText animateOnHover className="h-3 w-3 shrink-0 text-[#8f8f8f]" aria-hidden />p. {c.page_number} · {c.section_type}
                         </span>
                       ))}
                     </div>
