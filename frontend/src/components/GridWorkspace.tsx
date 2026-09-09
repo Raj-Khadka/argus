@@ -188,9 +188,9 @@ export function GridWorkspace() {
       <div className="mx-auto w-full max-w-[1280px] px-4 py-6">
         <header className="mb-4 flex flex-col gap-4 border-b border-[#ebebeb] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <div
-              className="inline-flex items-center justify-center rounded-[4px] border border-[#384FE3] bg-[#3E5DFF] px-[12px] py-[4px]"
+              className="inline-flex items-center justify-center rounded-[6px] border border-[#384FE3] bg-[#3E5DFF] px-[12px] py-[4px]"
               style={{ boxShadow: "inset 0 1px 0px #B3BEFF" }}
             >
               <span
