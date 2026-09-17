@@ -23,6 +23,13 @@ BM25_DIR = PROCESSED_DIR / "bm25"
 MAX_FILE_SIZE_MB = 25
 ALLOWED_EXTENSIONS = {".pdf"}
 
+# ── Sample filing ─────────────────────────────────────────────────────────────
+# Hardcoded demo document served by the frontend "Try a sample filing" button
+# (frontend/src/components/GridWorkspace.tsx SAMPLE_DOC). No ingestion call is
+# made for it — retrieval assumes its chunks exist in Qdrant Cloud (deployed)
+# or the local index (local). See app/retrieval/sparse.py self-heal.
+SAMPLE_DOCUMENT_ID = "43d3fb32-3396-4ccb-8669-2af26de4a257"
+
 # ── Scanned-PDF guardrail ────────────────────────────────────────────────────
 MIN_WORD_COUNT = 100
 

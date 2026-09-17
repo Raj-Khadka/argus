@@ -2,17 +2,30 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from uuid import UUID
 
 import bm25s
 
-from app.config import BM25_DIR
+from app.config import BM25_DIR, SAMPLE_DOCUMENT_ID
 from app.models import Chunk
 
 logger = logging.getLogger(__name__)
 
 # bm25s tokenization uses same stopwords as indexer
 _STOPWORDS = "en"
+
+# Guards the sample-only self-heal rebuild so concurrent first-queries in one
+# worker serialize instead of interleaving bm25s file writes. (Single uvicorn
+# worker in both modes; cross-process races are idempotent anyway — the merge
+# in build_bm25_index dedups by document_id, so a duplicate rebuild converges
+# to the same sidecar.)
+_HEAL_LOCK = threading.Lock()
+
+# Safety bound on Qdrant scroll pages during a heal (sample has 4 chunks;
+# one page of 64 suffices — the cap only guarantees termination).
+_HEAL_MAX_SCROLL_PAGES = 10
+_HEAL_SCROLL_LIMIT = 64
 
 
 def _load_bm25_and_chunks() -> tuple[bm25s.BM25, list[Chunk]]:
@@ -75,6 +88,100 @@ def _load_bm25_and_chunks() -> tuple[bm25s.BM25, list[Chunk]]:
     return retriever, chunks
 
 
+def _fetch_sample_chunks_from_qdrant(sample_doc_id: str) -> list[Chunk]:
+    """Scroll Qdrant Cloud/embedded for one document's chunks (sample-only).
+
+    Qdrant is the source of truth here: unlike the ephemeral BM25 dir, the
+    Qdrant collection survives Render redeploys. BM25 needs only chunk text,
+    so no embedding call is made.
+
+    Terminates when Qdrant returns no next_offset, or after
+    _HEAL_MAX_SCROLL_PAGES pages (hard cap — guarantees termination even
+    against a misbehaving server).
+    """
+    from qdrant_client.models import FieldCondition, Filter, MatchValue
+
+    from app.config import QDRANT_COLLECTION
+    from app.ingest.indexer import get_qdrant_client
+    from app.retrieval.dense import _payload_to_chunk
+
+    client = get_qdrant_client()
+    q_filter = Filter(
+        must=[
+            FieldCondition(
+                key="document_id",
+                match=MatchValue(value=sample_doc_id),
+            )
+        ]
+    )
+    chunks: list[Chunk] = []
+    offset = None
+    for _ in range(_HEAL_MAX_SCROLL_PAGES):
+        points, next_offset = client.scroll(
+            collection_name=QDRANT_COLLECTION,
+            scroll_filter=q_filter,
+            limit=_HEAL_SCROLL_LIMIT,
+            with_payload=True,
+            with_vectors=False,
+            offset=offset,
+        )
+        for p in points:
+            payload = p.payload or {}
+            if not payload.get("chunk_id") or not payload.get("text"):
+                continue
+            try:
+                chunks.append(_payload_to_chunk(payload))
+            except Exception as e:
+                logger.warning("Heal: skipping unhydratable payload %s: %s", p.id, e)
+        if next_offset is None:
+            break
+        offset = next_offset
+    return chunks
+
+
+def _heal_sample_bm25(doc_id_str: str) -> bool:
+    """Rebuild local BM25 for the sample doc from Qdrant. Sample-only no-op otherwise.
+
+    Returns True if a rebuild was performed (caller should retry the load
+    exactly once). Returns False when no heal applies — non-sample doc, or
+    sample chunks already present — so the caller's original error propagates
+    unchanged.
+
+    Fail-open by design: any failure (Qdrant unreachable, zero chunks found)
+    logs and returns False; the original FileNotFoundError path is preserved.
+    """
+    if doc_id_str != SAMPLE_DOCUMENT_ID:
+        return False
+    try:
+        with _HEAL_LOCK:
+            # Re-check inside the lock: a concurrent query may have healed already.
+            try:
+                _, existing = _load_bm25_and_chunks()
+                if any(str(c.document_id) == doc_id_str for c in existing):
+                    return False
+            except (FileNotFoundError, RuntimeError):
+                pass
+            from app.ingest.indexer import build_bm25_index
+
+            fetched = _fetch_sample_chunks_from_qdrant(doc_id_str)
+            if not fetched:
+                logger.warning(
+                    "Heal: Qdrant returned 0 chunks for sample doc=%s — keeping original error",
+                    doc_id_str[:8],
+                )
+                return False
+            build_bm25_index(fetched)
+            logger.info(
+                "Heal: rebuilt BM25 for sample doc=%s from %d Qdrant chunks",
+                doc_id_str[:8],
+                len(fetched),
+            )
+            return True
+    except Exception as e:
+        logger.warning("Heal: sample BM25 rebuild failed for doc=%s: %s", doc_id_str[:8], e)
+        return False
+
+
 def bm25_search(
     document_id: str | UUID,
     query: str,
@@ -106,7 +213,25 @@ def bm25_search(
             span_meta["top_score"] = None
             return []
 
-        retriever, all_chunks = _load_bm25_and_chunks()
+        try:
+            retriever, all_chunks = _load_bm25_and_chunks()
+        except FileNotFoundError:
+            # Render's disk is ephemeral: after a redeploy the BM25 dir is gone
+            # while Qdrant Cloud still holds the chunks. Self-heal sample-only,
+            # then retry the load exactly once (retry terminates here — a second
+            # failure propagates to the caller unchanged).
+            if not _heal_sample_bm25(doc_id_str):
+                raise
+            retriever, all_chunks = _load_bm25_and_chunks()
+
+        # Sidecar exists but holds no chunks for this doc (e.g. other docs were
+        # ingested on a fresh instance after a redeploy). Same sample-only heal,
+        # retried exactly once.
+        if doc_id_str == SAMPLE_DOCUMENT_ID and not any(
+            str(c.document_id) == doc_id_str for c in all_chunks
+        ):
+            if _heal_sample_bm25(doc_id_str):
+                retriever, all_chunks = _load_bm25_and_chunks()
 
         # Tokenize query — bm25s.tokenize shows progress bar by default
         query_tokens = bm25s.tokenize(
