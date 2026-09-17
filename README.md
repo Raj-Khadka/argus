@@ -93,7 +93,7 @@ One line per layer — actual library used (not aspirational).
 | **Keyword search** | BM25 via `bm25s` (NPZ + JSON, rebuilt per ingestion) |
 | **Embeddings (local)** | BAAI/bge-m3, 1024-dim (`sentence-transformers`) |
 | **Embeddings (deployed)** | Google `gemini-embedding-001` / `text-embedding-004`, 768-dim (`google-genai`) |
-| **LLM generation** | Groq API, `qwen/qwen3.6-27b` (fallback `openai/gpt-oss-20b`; swappable via `GROQ_MODEL`, `app/config.py:125`) |
+| **LLM generation** | Groq API, `qwen/qwen3.8-27b` (fallback `openai/gpt-oss-20b`; swappable via `GROQ_MODEL`, `app/config.py:125`) |
 | **Retrieval fusion** | Reciprocal Rank Fusion, k=60 (`app/config.py:RRF_K`) |
 | **Reranker** | `bge-reranker-v2-m3` local (deployed: `RRFPassthroughReranker`, no call) |
 | **Hallucination check** | LLM-as-judge vs. top-5 chunks (threshold 0.7, `app/generation/faithfulness.py`) |
@@ -206,7 +206,7 @@ Pulled from `Implementation Plan.md` §4 Build Order and verified against `git l
 | **0** | Data models & contracts | **Done** — `backend/app/models.py` (`Document`, `Chunk`, `Citation`, `Cell`/`CellPart`, `Query`, `EvalResult`) + `frontend/src/types/models.ts` mirror. |
 | **1** | Ingestion pipeline | **Done** — validate → parse (PyMuPDF+pdfplumber) → semantic chunk → embed (BGE-M3/Google via `get_embedder()`) → Qdrant + BM25 write (`backend/app/ingest/`). `APP_ENV` fails fast if unset. |
 | **2** | Hybrid retrieval & reranking | **Done** — dense top 20 + BM25 top 20 → RRF fusion (k=60) → cross-encoder rerank (`bge-reranker-v2-m3`) local / passthrough deployed → top 5 (`backend/app/retrieval/`). |
-| **3** | Grounded generation & hallucination mitigation | **Done** — context-only prompt → Groq (`qwen/qwen3.6-27b`, fallback `openai/gpt-oss-20b`; eval report 2026-08-29 used `openai/gpt-oss-120b`) → citation mapping → faithfulness check (LLM-as-judge, 0.7) → confidence (`high`/`medium`/`low`/`blocked`) (`backend/app/generation/`). `NOT_ENOUGH_INFO` guardrail enforced. |
+| **3** | Grounded generation & hallucination mitigation | **Done** — context-only prompt → Groq (`qwen/qwen3.8-27b`, fallback `openai/gpt-oss-20b`; eval report 2026-08-29 used `openai/gpt-oss-120b`) → citation mapping → faithfulness check (LLM-as-judge, 0.7) → confidence (`high`/`medium`/`low`/`blocked`) (`backend/app/generation/`). `NOT_ENOUGH_INFO` guardrail enforced. |
 | **4** | Query orchestration API | **Done** — `POST /query` per row × column cell, multi-part splitting, per-part sequential `generate()`, structured `Cell` response (`backend/app/api/query.py`, `backend/app/orchestration/`). |
 | **5** | Grid workspace UI | **Done** — upload screen, grid (rows = docs, columns = questions), per-cell status `queued → retrieving → generating → done`, confidence badges (`frontend/src/components/`, `frontend/src/hooks/useArgusGrid.ts`). |
 | **6** | Cell detail panel & citation verification | **Done** — click cell → detail panel (full answer, reasoning trace, citation chips) → click chip → inline PDF viewer page jump. |
@@ -217,7 +217,7 @@ Pulled from `Implementation Plan.md` §4 Build Order and verified against `git l
 
 ## Evaluation results
 
-Measured on the **4-chunk HDFC Q1 FY2027 synthetic filing** (`43d3fb32-3396-4ccb-8669-2af26de4a257`), 20 questions (single-part 8, standalone-consolidated 3, multi-part 3, unanswerable 4, qualitative 2), backend `APP_ENV=deployed` (`embedding_provider=google`, `embedding_dim=768`, `qdrant_collection=argus_chunks_deployed`, `groq_model=openai/gpt-oss-120b` at eval time — current default is `qwen/qwen3.6-27b` (fallback `openai/gpt-oss-20b`) per `backend/app/config.py:125`, `rrf_k=60`, `retrieval_low_score_threshold=0.02`, `faithfulness_threshold=0.7`). Run `2026-08-29T06:35:21+00:00`, total wall 445.2s, sleep 2.5s between queries (Groq 30 RPM).
+Measured on the **4-chunk HDFC Q1 FY2027 synthetic filing** (`43d3fb32-3396-4ccb-8669-2af26de4a257`), 20 questions (single-part 8, standalone-consolidated 3, multi-part 3, unanswerable 4, qualitative 2), backend `APP_ENV=deployed` (`embedding_provider=google`, `embedding_dim=768`, `qdrant_collection=argus_chunks_deployed`, `groq_model=openai/gpt-oss-120b` at eval time — current default is `qwen/qwen3.8-27b` (fallback `openai/gpt-oss-20b`) per `backend/app/config.py:125`, `rrf_k=60`, `retrieval_low_score_threshold=0.02`, `faithfulness_threshold=0.7`). Run `2026-08-29T06:35:21+00:00`, total wall 445.2s, sleep 2.5s between queries (Groq 30 RPM).
 
 ### Guardrails (PRD §9 — explicit pass/fail)
 

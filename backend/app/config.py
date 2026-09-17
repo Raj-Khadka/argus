@@ -120,10 +120,10 @@ class Settings(BaseSettings):
         return None
 
     # Phase 3 — Groq generation (swappable without code change per PRD 11.3)
-    # Primary: qwen/qwen3.6-27b; fallback: openai/gpt-oss-20b — two distinct non-agentic models.
+    # Primary: qwen/qwen3.8-27b; fallback: openai/gpt-oss-20b — two distinct non-agentic models.
     # groq/compound / groq/compound-mini are avoided: they internally route through deprecated llama-3.3-70b-versatile (shutdown 08/16/26).
     groq_model: str = Field(
-        default="qwen/qwen3.6-27b",
+        default="qwen/qwen3.8-27b",
         description="Groq chat model. Env GROQ_MODEL overrides default.",
     )
     groq_fallback_model: str | None = Field(

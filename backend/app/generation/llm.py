@@ -22,7 +22,7 @@ def _strip_think_tags(text: str) -> str:
 def _create_chat_completion(client, model: str, messages, temperature: float, max_tokens: int):
     """Create chat completion with Qwen-aware reasoning handling.
 
-    Qwen 3.x reasoning models (qwen/qwen3.6-27b, qwen/qwen3.8-27b) default to
+    Qwen 3.x reasoning models (qwen/qwen3.8-27b) default to
     reasoning with <think> tags (reasoning_format=raw) and consume many
     completion tokens for reasoning. With max_tokens=1024, reasoning alone can
     exhaust the budget (seen live: hidden with 1024 reasoning_tokens and empty
